@@ -1,0 +1,9 @@
+# backups y artefactos generados
+backup/
+generated/
+state/
+
+# ruido
+__pycache__/
+*.part
+.DS_Store

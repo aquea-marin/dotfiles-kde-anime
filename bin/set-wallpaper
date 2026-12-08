@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# set-wallpaper — aplica un fondo y regenera los colores (matugen) en caliente.
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+[[ $# -ge 1 ]] || die "uso: set-wallpaper <imagen>"
+[[ -f "$1" ]] || die "no existe: $1"
+WALL="$1"
+WALL_ABS="$(realpath -- "$WALL")"
+URL="file://$WALL_ABS"
+
+# 1) aplicar el fondo en todos los escritorios
+plasma_eval '
+var url = "'"$URL"'";
+var paths = "/home/sysadmin/Imágenes/Wallpapers/;/home/sysadmin/Documentos/dotfiles-kde-anime/wallpapers/";
+desktops().forEach(function(d){
+  d.wallpaperPlugin = "org.kde.image";
+  d.currentConfigGroup = ["Wallpaper","org.kde.image","General"];
+  d.writeConfig("Image", url);
+  d.writeConfig("SlidePaths", paths);
+});
+' >/dev/null || plasma-apply-wallpaperimage "$WALL_ABS" || warn "no se pudo aplicar el fondo"
+
+# 2) regenerar colores desde el fondo
+if have matugen; then
+  if matugen image "$WALL_ABS" -c "$REPO_DIR/matugen/config.toml" --prefer less-saturation --quiet 2>/dev/null \
+     && [[ -s "$REPO_DIR/generated/colors.env" ]]; then
+    python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/generated/colors.env" --apply-kde
+  else
+    warn "matugen falló; usando paleta pastel estática"
+    python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/theme/fallback-colors.env" --apply-kde
+  fi
+else
+  python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/theme/fallback-colors.env" --apply-kde
+fi
+
+# 3) recargar consumidores
+if pgrep -x waybar >/dev/null; then pkill -USR2 -x waybar 2>/dev/null || true; fi
+if pgrep -x xsettingsd >/dev/null; then kill -HUP "$(pgrep -x xsettingsd | head -1)" 2>/dev/null || true; fi
+ok "Fondo + colores actualizados: $(basename "$WALL_ABS")"

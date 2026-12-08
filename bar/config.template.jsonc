@@ -1,0 +1,139 @@
+{
+  // POSICIÓN: top | bottom | left | right (la escribe gen-waybar.sh)
+  "layer": "top",
+  "position": "__POSITION__",
+  __HEIGHT_LINE__
+  __WIDTH_LINE__
+  "margin-top": 6,
+  "margin-left": 10,
+  "margin-right": 10,
+  "margin-bottom": 0,
+  "spacing": 6,
+
+  "modules-left": [
+    "custom/launcher",
+    "custom/workspaces",
+    "custom/screenshot"
+  ],
+  "modules-center": [
+    "clock",
+    "custom/media"
+  ],
+  "modules-right": [
+    "custom/wallpaper",
+    "custom/barselect",
+    "tray",
+    "pulseaudio",
+    "network",
+    "cpu",
+    "memory",
+    "battery",
+    "custom/power"
+  ],
+
+  "custom/launcher": {
+    "format": "  ",
+    "tooltip-format": "Lanzador (fuzzel)",
+    "on-click": "fuzzel"
+  },
+
+  "custom/workspaces": {
+    "exec": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh status",
+    "interval": 1,
+    "return-type": "json",
+    "tooltip": true,
+    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh next",
+    "on-click-right": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh prev",
+    "on-scroll-up": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh next",
+    "on-scroll-down": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh prev"
+  },
+
+  "custom/screenshot": {
+    "format": "  ",
+    "tooltip-format": "Click izq: Región | Click der: Pantalla completa",
+    "on-click": "spectacle -r -b",
+    "on-click-right": "spectacle -f -b"
+  },
+
+  "custom/wallpaper": {
+    "format": "",
+    "tooltip-format": "Siguiente fondo (los colores se adaptan)",
+    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bin/cycle-wallpaper"
+  },
+
+  "custom/barselect": {
+    "format": "",
+    "tooltip-format": "Cambiar barra (waybar / panel Plasma / ambas)",
+    "on-click": "kitty -e $HOME/Documentos/dotfiles-kde-anime/bin/bar-select"
+  },
+
+  "custom/power": {
+    "format": "⏻",
+    "tooltip-format": "Click izq: Bloquear | Click der: Suspender",
+    "on-click": "loginctl lock-session",
+    "on-click-right": "systemctl suspend"
+  },
+
+  "clock": {
+    "format": "{:%H:%M}",
+    "format-alt": "{:%a %d %b}",
+    "tooltip-format": "<tt><small>{calendar}</small></tt>"
+  },
+
+  "custom/media": {
+    "format": "   {}",
+    "max-length": 22,
+    "interval": 3,
+    "exec": "playerctl metadata --format '{{ artist }} - {{ title }}' 2>/dev/null || echo ''",
+    "on-click": "playerctl play-pause",
+    "on-scroll-up": "playerctl next",
+    "on-scroll-down": "playerctl previous"
+  },
+
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "   Mute",
+    "format-icons": {
+      "default": ["", "", ""]
+    },
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-click-right": "pavucontrol",
+    "scroll-step": 5
+  },
+
+  "network": {
+    "format-wifi": "",
+    "format-ethernet": "  ",
+    "format-disconnected": "  ",
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)\nIP: {ipaddr}",
+    "tooltip-format-ethernet": "Cableado\nIP: {ipaddr}",
+    "on-click": "nm-connection-editor"
+  },
+
+  "cpu": {
+    "interval": 3,
+    "format": " {usage}%",
+    "tooltip": true
+  },
+
+  "memory": {
+    "interval": 5,
+    "format": " {percentage}%",
+    "tooltip-format": "{used:0.1f}GB / {total:0.1f}GB"
+  },
+
+  "battery": {
+    "states": {
+      "warning": 30,
+      "critical": 15
+    },
+    "format": "{icon} {capacity}%",
+    "format-charging": " {capacity}%",
+    "format-icons": ["", "", "", "", ""]
+  },
+
+  "tray": {
+    "icon-size": 15,
+    "spacing": 8
+  }
+}

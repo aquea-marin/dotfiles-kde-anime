@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# cycle-wallpaper — rota los fondos (colección kawaii + las tuyas) y adopta colores.
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+mapfile -t IMGS < <(
+  find "$REPO_DIR/wallpapers" "$HOME/Imágenes/Wallpapers" "$HOME/Imágenes/Fondos de escritorio" \
+    -maxdepth 3 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+    -size -8M 2>/dev/null | sort
+)
+(( ${#IMGS[@]} > 0 )) || die "no hay fondos en wallpapers/ ni Imágenes/Wallpapers"
+
+CUR="$(kreadconfig6 --file plasmarc --group Wallpapers --key usersWallpapers 2>/dev/null || true)"
+NEXT="${IMGS[0]}"
+for i in "${!IMGS[@]}"; do
+  if [[ "${IMGS[$i]}" == "$CUR" ]]; then
+    NEXT="${IMGS[$(((i+1) % ${#IMGS[@]}))]}"
+    break
+  fi
+done
+
+"$REPO_DIR/bin/set-wallpaper" "$NEXT"

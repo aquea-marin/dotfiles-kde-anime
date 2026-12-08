@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# bar-select — selector de barra (waybar / panel Plasma / ambas) con botones TUI.
+# Las dos pueden convivir; la elección se recuerda y se aplica al iniciar sesión.
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+CHOICE_FILE="$STATE_DIR/bar-choice"
+POS_FILE="$STATE_DIR/bar-position"
+
+panel_mode() { # autohide|none|dodgewindows
+  plasma_eval "panels().forEach(function(p){p.hiding='$1';p.floating=true;p.opacity='translucent';});" \
+    >/dev/null 2>&1 || true
+}
+
+panel_persist() { # 1=autohide 0=visible
+  kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
+    --group Containments --group 2 --group General --key panelVisibility "$1" || true
+}
+
+start_waybar() {
+  have waybar || { warn "waybar no está instalado (instala con install.sh o: yay -S waybar)"; return 1; }
+  pkill -x waybar 2>/dev/null || true
+  sleep 0.3
+  setsid -f waybar >/dev/null 2>&1 || true
+  ok "waybar iniciada"
+}
+
+stop_waybar() {
+  pkill -x waybar 2>/dev/null || true
+  ok "waybar detenida"
+}
+
+apply() {
+  case "$1" in
+    1) start_waybar; panel_mode autohide; panel_persist 1; MSG="Waybar activa (panel oculto)" ;;
+    2) stop_waybar;  panel_mode none;     panel_persist 0; MSG="Panel Plasma visible (sin waybar)" ;;
+    3) start_waybar; panel_mode none;     panel_persist 0; MSG="Ambas activas (waybar + panel)" ;;
+    *) return 1 ;;
+  esac
+  printf '%s\n' "$1" > "$CHOICE_FILE"
+  have notify-send && notify-send -i preferences-desktop "Kawaii Rice" "$MSG" 2>/dev/null || true
+  ok "$MSG"
+}
+
+current() {
+  local c
+  c="$(cat "$CHOICE_FILE" 2>/dev/null || echo 3)"
+  printf '%s' "${c:-3}"
+}
+
+choose() {
+  have whiptail || die "whiptail no está instalado"
+  local cur sel
+  cur="$(current)"
+  sel="$(whiptail --title "Kawaii Rice — barra" --default-item "$cur" \
+    --menu "¿Qué barra usamos? (las dos pueden convivir)" 16 64 4 \
+    "1" "Waybar estilo hyprland  (panel Plasma oculto)" \
+    "2" "Panel Plasma clásico    (sin waybar)" \
+    "3" "Ambas                   (waybar arriba + panel abajo)" \
+    "4" "Salir sin cambiar" \
+    3>&1 1>&2 2>&3)" || exit 0
+  [[ "$sel" == 4 ]] && { log "sin cambios"; exit 0; }
+  apply "$sel"
+}
+
+case "${1:-choose}" in
+  choose) choose ;;
+  --next|next)
+    case "$(current)" in 1) apply 2 ;; 2) apply 3 ;; *) apply 1 ;; esac ;;
+  --apply) apply "${2:?falta 1|2|3}" ;;
+  --status)
+    printf 'elección=%s waybar=%s pos=%s\n' \
+      "$(current)" "$(pgrep -x waybar >/dev/null && echo on || echo off)" \
+      "$(cat "$POS_FILE" 2>/dev/null || echo top)" ;;
+  *) cat >&2 <<EOF
+uso: bar-select [choose|--next|--status|--apply 1|2|3]
+  1 = waybar (panel oculto)
+  2 = panel Plasma (sin waybar)
+  3 = ambas (conviven)
+EOF
+    exit 1 ;;
+esac

@@ -1,0 +1,92 @@
+@import "colors.css";
+
+* {
+  font-family: "JetBrainsMono Nerd Font", "Fira Sans", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  border-radius: 12px;
+  min-height: 0;
+}
+
+window#waybar {
+  background: transparent;
+  color: @text_soft;
+}
+
+/* Cápsula base para todos los módulos */
+#custom-launcher,
+#custom-workspaces,
+#custom-screenshot,
+#custom-wallpaper,
+#custom-barselect,
+#clock,
+#custom-media,
+#tray,
+#pulseaudio,
+#network,
+#cpu,
+#memory,
+#battery,
+#custom-power {
+  background-color: @bg_alpha;
+  padding: 4px 12px;
+  margin: 2px 0px;
+  border: 1px solid alpha(@lavender, 0.15);
+  transition: all 0.2s ease;
+}
+
+#custom-launcher:hover,
+#custom-workspaces:hover,
+#custom-screenshot:hover,
+#custom-wallpaper:hover,
+#custom-barselect:hover,
+#clock:hover,
+#custom-media:hover,
+#pulseaudio:hover,
+#network:hover,
+#custom-power:hover {
+  background-color: @surface_alpha;
+}
+
+/* Escritorios */
+#custom-workspaces {
+  color: @lavender;
+  padding: 4px 10px;
+}
+
+/* Launcher */
+#custom-launcher {
+  color: @sky;
+  font-size: 15px;
+  padding-right: 14px;
+}
+
+#custom-screenshot { color: @pink; }
+#custom-wallpaper { color: @peach; }
+#custom-barselect { color: @aqua; }
+#clock { color: @lavender; }
+#custom-media { color: @aqua; }
+#pulseaudio { color: @sky; }
+#pulseaudio.muted { color: @red; }
+#network { color: @green; }
+#network.disconnected { color: @red; }
+#cpu { color: @peach; }
+#memory { color: @pink; }
+#battery { color: @green; }
+#battery.warning { color: @peach; }
+#battery.critical { color: @red; }
+
+#custom-power {
+  color: @red;
+  padding-right: 14px;
+}
+
+#battery.charging { color: @green; }
+
+tooltip {
+  background: @bg_alpha;
+  border: 1px solid alpha(@lavender, 0.25);
+  border-radius: 10px;
+}
+tooltip label { color: @text_soft; }

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# wallpaper-watch — vigila cambios de fondo (KDE) y re-deriva los colores.
+# Requiere inotify-tools (se instala con install.sh). Uso: wallpaper-watch &
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+have inotifywait || die "falta inotify-tools (inotifywait)"
+CONF="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+[[ -f "$CONF" ]] || die "no existe $CONF"
+
+current_wall() {
+  local f
+  f="$(kreadconfig6 --file plasmarc --group Wallpapers --key usersWallpapers 2>/dev/null || true)"
+  if [[ -z "$f" ]]; then
+    f="$(kreadconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
+        --group Containments --group 1 --group Wallpaper --group org.kde.image \
+        --group General --key Image 2>/dev/null | sed 's|^file://||')"
+  fi
+  printf '%s' "$f"
+}
+
+apply_colors() {
+  local img="$1"
+  [[ -f "$img" ]] || return 0
+  if have matugen && matugen image "$img" -c "$REPO_DIR/matugen/config.toml" --prefer less-saturation --quiet 2>/dev/null; then
+    python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/generated/colors.env" --apply-kde >/dev/null
+  fi
+  pkill -USR2 -x waybar 2>/dev/null || true
+  pgrep -x xsettingsd >/dev/null && kill -HUP "$(pgrep -x xsettingsd | head -1)" 2>/dev/null || true
+}
+
+last="$(current_wall)"
+log "vigilando cambios de fondo (actual: $(basename "${last:-?}"))"
+inotifywait -q -m -e close_write --format '%w%f' "$CONF" | while read -r _; do
+  sleep 0.4
+  img="$(current_wall)"
+  [[ -n "$img" && "$img" != "$last" && -f "$img" ]] || continue
+  last="$img"
+  apply_colors "$img" && ok "colores actualizados desde $(basename "$img")"
+done
