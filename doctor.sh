@@ -37,9 +37,13 @@ main() {
   pgrep -x xsettingsd >/dev/null && check ok "xsettingsd corriendo" || check warn "xsettingsd no corre"
 
   # --- wallpaper ---
-  local img
+  local img img_ok=0 first
   img="$(kreadconfig6 --file plasmarc --group Wallpapers --key usersWallpapers 2>/dev/null || true)"
-  [[ -n "$img" && -f "$img" ]] && check ok "Fondo actual existe ($(basename "$img"))" \
+  IFS=',' read -r -a _imgs <<< "$img"
+  for first in "${_imgs[@]}"; do
+    [[ -n "$first" && -f "$first" ]] && img_ok=1
+  done
+  [[ $img_ok -eq 1 ]] && check ok "Fondo(s) actual(es) existen" \
     || check warn "Fondo actual no encontrado: ${img:-vacío}"
   local orphan
   orphan=$(awk '/^\[Containments\]\[[0-9]+\]$/{id=$0;gsub(/[^0-9]/,"",id)} /^formfactor=2$/{if(id) print id; id=""}' \

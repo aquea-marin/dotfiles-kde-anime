@@ -40,7 +40,8 @@ def mix(a, b, t):
 
 
 def rgba(hexcolor, alpha):
-    return "#%s%02x" % (hexcolor.lstrip("#"), round(alpha * 255))
+    r, g, b = rgb(hexcolor)
+    return "rgba(%d, %d, %d, %.2f)" % (r, g, b, alpha)
 
 
 def write(path, text):
@@ -285,6 +286,55 @@ def waybar_colors(c):
     write(f"{HOME}/.config/waybar/colors.css", css)
 
 
+def fuzzel_colors(c):
+    bg = good(c, "BACKGROUND")
+    surf = good(c, "SURFACE")
+    sv = good(c, "SURFACE_VARIANT", "#45475a")
+    text = good(c, "ON_BACKGROUND", "#cdd6f4")
+    sub = good(c, "ON_SURFACE_VARIANT", "#a6adc8")
+    prim = good(c, "PRIMARY", "#b4befe")
+    pc = good(c, "PRIMARY_CONTAINER", "#f5c2e7")
+    onprim = good(c, "ON_PRIMARY", "#1e1e2e")
+    # fuzzel wants rrggbbaa without #
+    def hx(h): return h.lstrip('#').lower()
+    ini = f"""# KawaiiPastel — fuzzel (generado por matugen) — no editar
+[main]
+font=JetBrainsMono Nerd Font:size=12
+prompt=❯ 
+icon-theme=Papirus-Dark
+icons-enabled=yes
+fields=name,generic,comment,categories,filename,keywords
+terminal=kitty -e
+lines=12
+width=42
+horizontal-pad=24
+vertical-pad=16
+inner-pad=10
+image-size-ratio=0.45
+line-height=24
+layer=overlay
+exit-on-keyboard-focus-loss=yes
+
+[colors]
+background={hx(bg)}e6
+text={hx(text)}ff
+prompt={hx(prim)}ff
+placeholder={hx(sub)}ff
+input={hx(text)}ff
+match={hx(pc)}ff
+selection={hx(sv)}ff
+selection-text={hx(text)}ff
+selection-match={hx(pc)}ff
+counter={hx(sub)}ff
+border={hx(prim)}cc
+
+[border]
+width=2
+radius=18
+"""
+    write(f"{HOME}/.config/fuzzel/fuzzel.ini", ini)
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit("uso: apply-colors.py <colors.env> [--apply-kde]")
@@ -296,6 +346,7 @@ def main():
     gtk_css(colors)
     kitty_theme(colors)
     waybar_colors(colors)
+    fuzzel_colors(colors)
     print(f"OK: {len(colors)} roles aplicados")
     if "--apply-kde" in sys.argv[2:] and subprocess.run(
             ["which", "plasma-apply-colorscheme"], capture_output=True).returncode == 0:

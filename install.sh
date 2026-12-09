@@ -33,20 +33,27 @@ find_panel_id() {
 }
 
 current_wallpaper() {
-  local f
-  f="$(kreadconfig6 --file plasmarc --group Wallpapers --key usersWallpapers 2>/dev/null || true)"
-  [[ -n "$f" ]] || f="$(kreadconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
+  local raw f
+  # Primero el wallpaper real del escritorio (containment 1).
+  f="$(kreadconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
       --group Containments --group 1 --group Wallpaper --group org.kde.image \
       --group General --key Image 2>/dev/null | sed 's|^file://||')"
-  [[ -n "$f" ]] || f="$HOME/Imágenes/Wallpapers/OshiNoKo/ai-hoshino-wallhaven-rrj7y7.jpg"
-  printf '%s' "$f"
+  [[ -f "$f" ]] && { printf '%s' "$f"; return 0; }
+  # Luego usersWallpapers (lista separada por comas), primer archivo existente.
+  raw="$(kreadconfig6 --file plasmarc --group Wallpapers --key usersWallpapers 2>/dev/null || true)"
+  local IFS=','
+  for f in $raw; do
+    f="${f#file://}"
+    [[ -f "$f" ]] && { printf '%s' "$f"; return 0; }
+  done
+  printf '%s' "$REPO_DIR/wallpapers/cafes/cafe-couch.jpg"
 }
 
 pkg_install() {
   (( NO_PKGS )) && { warn "paquetes omitidos (--no-packages)"; return 0; }
   local pkgs=(waybar inotify-tools kvantum kvantum-theme-cherry-git
               kwin-effect-rounded-corners kwin-effects-kinetic
-              kwin-effects-yet-another-magic-lamp)
+              fuzzel matugen ffmpeg playerctl fastfetch)
   log "instalando paquetes: ${pkgs[*]}"
   if ! sudo -n true 2>/dev/null; then
     warn "se necesita sudo (contraseña). Ejecuta tú:"
@@ -85,11 +92,8 @@ main() {
   step "4/9 GTK3/GTK4 + xsettingsd (fix apps)"
   run "$REPO_DIR/tools/gen-colors.sh"
 
-  step "5/9 KWin animaciones"
-  run kwriteconfig6 --file kwinrc --group Compositing --key AnimationSpeed 6
-  run kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
-  run kwriteconfig6 --file kwinrc --group Plugins --key contrastEnabled true
-  run kwriteconfig6 --file kwinrc --group Plugins --key slidingpopupsEnabled true
+  step "5/9 KWin animaciones (movimiento fluido)"
+  run "$REPO_DIR/tools/gen-kwin-motion.sh" suave
   # silenciar el runner baloo roto
   run kwriteconfig6 --file krunnerrc --group Plugins --key baloosearchEnabled false
 
@@ -109,11 +113,27 @@ main() {
   step "7/9 Sonidos KawaiiPastel"
   run "$REPO_DIR/tools/gen-sounds.sh"
 
-  step "8/9 kitty + waybar + autostart"
+  step "8/9 kitty + waybar + fastfetch + autostart"
   run mkdir -p "$HOME/.config/kitty"
   run cp -f "$REPO_DIR/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf"
   run "$REPO_DIR/tools/gen-waybar.sh" "$(cat "$STATE_DIR/bar-position" 2>/dev/null || echo top)"
+
+  # fastfetch + saludo con personalidad
+  run "$REPO_DIR/tools/gen-fastfetch.sh"
+  run mkdir -p "$HOME/.config/fish/conf.d" "$HOME/.config/fuzzel"
+  run cp -f "$REPO_DIR/shell/kawaii-fastfetch.fish" "$HOME/.config/fish/conf.d/kawaii-fastfetch.fish"
+  run cp -f "$REPO_DIR/fuzzel/fuzzel.ini" "$HOME/.config/fuzzel/kawaii.ini"
   if (( ! DRY_RUN )); then
+    local rc marker=">>> KawaiiPastel fastfetch >>>"
+    for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
+      [[ -f "$rc" ]] || continue
+      grep -qF "$marker" "$rc" && continue
+      {
+        printf '\n# %s\n' "$marker"
+        printf '[ -r "%s/shell/kawaii-fastfetch.sh" ] && . "%s/shell/kawaii-fastfetch.sh"\n' "$REPO_DIR" "$REPO_DIR"
+        printf '# <<< KawaiiPastel fastfetch <<<\n'
+      } >> "$rc"
+    done
     mkdir -p "$HOME/.config/autostart"
     cat > "$HOME/.config/autostart/bar-select.desktop" <<EOF
 [Desktop Entry]
@@ -134,6 +154,8 @@ Exec=$REPO_DIR/bin/wallpaper-watch
 Terminal=false
 EOF
     fi
+  else
+    log "(dry-run) escribiría autostart bar-select.desktop / wallpaper-watch.desktop"
   fi
 
   step "9/9 Paquetes"

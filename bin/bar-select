@@ -13,15 +13,21 @@ panel_mode() { # autohide|none|dodgewindows
 }
 
 panel_persist() { # 1=autohide 0=visible
+  local pid
+  pid="$(awk '
+    /^\[Containments\]\[[0-9]+\]$/ { id=$0; gsub(/[^0-9]/,"",id) }
+    /^formfactor=2$/ { print id; exit }
+  ' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null || true)"
+  pid="${pid:-2}"
   kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
-    --group Containments --group 2 --group General --key panelVisibility "$1" || true
+    --group Containments --group "$pid" --group General --key panelVisibility "$1" || true
 }
 
 start_waybar() {
   have waybar || { warn "waybar no está instalado (instala con install.sh o: yay -S waybar)"; return 1; }
   pkill -x waybar 2>/dev/null || true
   sleep 0.3
-  setsid -f waybar >/dev/null 2>&1 || true
+  setsid -f waybar >/dev/null 2>&1
   ok "waybar iniciada"
 }
 
@@ -32,9 +38,21 @@ stop_waybar() {
 
 apply() {
   case "$1" in
-    1) start_waybar; panel_mode autohide; panel_persist 1; MSG="Waybar activa (panel oculto)" ;;
+    1)
+      if ! start_waybar; then
+        warn "No se cambió la barra (waybar no disponible)"
+        return 1
+      fi
+      panel_mode autohide; panel_persist 1; MSG="Waybar activa (panel oculto)"
+      ;;
     2) stop_waybar;  panel_mode none;     panel_persist 0; MSG="Panel Plasma visible (sin waybar)" ;;
-    3) start_waybar; panel_mode none;     panel_persist 0; MSG="Ambas activas (waybar + panel)" ;;
+    3)
+      if ! start_waybar; then
+        warn "No se ocultó el panel Plasma porque waybar no está disponible"
+        return 1
+      fi
+      panel_mode none; panel_persist 0; MSG="Ambas activas (waybar + panel)"
+      ;;
     *) return 1 ;;
   esac
   printf '%s\n' "$1" > "$CHOICE_FILE"
@@ -48,19 +66,36 @@ current() {
   printf '%s' "${c:-3}"
 }
 
+
+set_pos() {
+  local pos="$1"
+  "$REPO_DIR/tools/gen-waybar.sh" "$pos"
+  printf '%s\n' "$pos" > "$POS_FILE"
+  ok "Posición de waybar: $pos"
+}
+
 choose() {
   have whiptail || die "whiptail no está instalado"
-  local cur sel
+  local cur sel pos
   cur="$(current)"
   sel="$(whiptail --title "Kawaii Rice — barra" --default-item "$cur" \
-    --menu "¿Qué barra usamos? (las dos pueden convivir)" 16 64 4 \
-    "1" "Waybar estilo hyprland  (panel Plasma oculto)" \
+    --menu "¿Qué barra usamos? (las dos pueden convivir)" 18 68 6 \
+    "1" "Waybar estilo Hyprland  (panel Plasma oculto)" \
     "2" "Panel Plasma clásico    (sin waybar)" \
-    "3" "Ambas                   (waybar arriba + panel abajo)" \
-    "4" "Salir sin cambiar" \
+    "3" "Ambas                   (waybar + panel)" \
+    "4" "Cambiar posición waybar (top/bottom/left/right)" \
+    "5" "Salir sin cambiar" \
     3>&1 1>&2 2>&3)" || exit 0
-  [[ "$sel" == 4 ]] && { log "sin cambios"; exit 0; }
-  apply "$sel"
+  case "$sel" in
+    1|2|3) apply "$sel" ;;
+    4)
+      pos="$(whiptail --title "Kawaii Rice — posición" --default-item "$(cat "$POS_FILE" 2>/dev/null || echo top)" \
+        --menu "Posición de waybar" 14 50 4 top "Arriba" bottom "Abajo" left "Izquierda" right "Derecha" \
+        3>&1 1>&2 2>&3)" || exit 0
+      set_pos "$pos"
+      ;;
+    *) log "sin cambios" ;;
+  esac
 }
 
 case "${1:-choose}" in
@@ -68,12 +103,13 @@ case "${1:-choose}" in
   --next|next)
     case "$(current)" in 1) apply 2 ;; 2) apply 3 ;; *) apply 1 ;; esac ;;
   --apply) apply "${2:?falta 1|2|3}" ;;
+  --pos) set_pos "${2:?falta top|bottom|left|right}" ;;
   --status)
     printf 'elección=%s waybar=%s pos=%s\n' \
       "$(current)" "$(pgrep -x waybar >/dev/null && echo on || echo off)" \
       "$(cat "$POS_FILE" 2>/dev/null || echo top)" ;;
   *) cat >&2 <<EOF
-uso: bar-select [choose|--next|--status|--apply 1|2|3]
+uso: bar-select [choose|--next|--status|--apply 1|2|3|--pos top|bottom|left|right]
   1 = waybar (panel oculto)
   2 = panel Plasma (sin waybar)
   3 = ambas (conviven)

@@ -54,6 +54,12 @@ main() {
     "$HOME/.config/kitty/kawaii-theme.conf"
     "$HOME/.config/gtk-3.0/gtk.css"
     "$HOME/.config/gtk-4.0/gtk.css"
+    "$HOME/.config/fish/conf.d/kawaii-fastfetch.fish"
+    "$HOME/.config/fastfetch/kawaii.jsonc"
+    "$HOME/.config/fastfetch/kawaii-logo.txt"
+    "$HOME/.config/fuzzel/kawaii.ini"
+    "$REPO_DIR/generated/colors.env"
+    "$REPO_DIR/generated/matugen.runtime.toml"
   )
   local f
   for f in "${run_rm[@]}"; do

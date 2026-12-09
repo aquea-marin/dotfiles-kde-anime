@@ -3,6 +3,7 @@ version_check = false
 
 # Genera SOLO los roles Material You; el resto lo hace tools/apply-colors.py
 # así no dependemos de filtros del template engine.
+# NOTA: set-wallpaper/wallpaper-watch generan una config runtime con rutas absolutas.
 [templates.kawaii_colors]
-input_path = '/home/sysadmin/Documentos/dotfiles-kde-anime/matugen/templates/colors.env'
-output_path = '/home/sysadmin/Documentos/dotfiles-kde-anime/generated/colors.env'
+input_path = 'matugen/templates/colors.env'
+output_path = 'generated/colors.env'

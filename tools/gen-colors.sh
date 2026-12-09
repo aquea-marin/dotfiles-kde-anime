@@ -14,7 +14,10 @@ write_gtk_settings() {
   local dir
   for dir in gtk-3.0 gtk-4.0; do
     run mkdir -p "$HOME/.config/$dir"
-    run tee "$HOME/.config/$dir/settings.ini" >/dev/null <<EOF
+    if (( DRY_RUN )); then
+      printf '%s[dry]%s write %s/settings.ini\n' "$C_YEL" "$C_RESET" "$HOME/.config/$dir"
+    else
+      cat > "$HOME/.config/$dir/settings.ini" <<EOF
 [Settings]
 gtk-application-prefer-dark-theme=true
 gtk-button-images=true
@@ -34,13 +37,17 @@ gtk-theme-name=$theme
 gtk-toolbar-style=3
 gtk-xft-dpi=98304
 EOF
+    fi
   done
 }
 
 write_xsettingsd() {
   local theme="$1" icons="$2" cursor="$3" font="$4"
   run mkdir -p "$HOME/.config/xsettingsd"
-  run tee "$HOME/.config/xsettingsd/xsettingsd.conf" >/dev/null <<EOF
+  if (( DRY_RUN )); then
+    printf '%s[dry]%s write %s/xsettingsd/xsettingsd.conf\n' "$C_YEL" "$C_RESET" "$HOME/.config"
+  else
+    cat > "$HOME/.config/xsettingsd/xsettingsd.conf" <<EOF
 Gdk/UnscaledDPI 98304
 Gdk/WindowScalingFactor 1
 Gtk/EnableAnimations 1
@@ -58,13 +65,14 @@ Net/SoundThemeName "KawaiiPastel"
 Net/IconThemeName "$icons"
 Gtk/FontName "$font"
 EOF
+  fi
 }
 
 main() {
   read_palette
   local theme icons cursor font
   theme="$(kreadconfig6 --file kdeglobals --group General --key widgetStyle2 2>/dev/null || true)"
-  theme="Breeze-Dark"
+  theme="${theme:-Breeze-Dark}"
   icons="$(kreadconfig6 --file kdeglobals --group Icons --key Theme 2>/dev/null || echo breeze-plus-dark)"
   cursor="$(kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme 2>/dev/null || echo breeze_cursors)"
   font="$(kreadconfig6 --file kdeglobals --group General --key font 2>/dev/null || echo 'Google Sans Flex,11,-1,5,500,0,0,0,0,0,0,0,0,0,0,1,Medium')"

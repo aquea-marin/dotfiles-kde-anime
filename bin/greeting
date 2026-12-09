@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# greeting — saludo personalizado de la terminal (fastfetch).
+# Uso:
+#   greeting                 elegir saludo (menú con botones)
+#   greeting --list          listar saludos
+#   greeting --set "texto"   fijar un saludo propio
+#   greeting --random        elegir uno al azar cada vez
+#   greeting --next          pasar al siguiente
+#   greeting --print         imprimir el saludo actual (lo usa fastfetch)
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+LIST="$REPO_DIR/theme/greetings.txt"
+GREET_FILE="$STATE_DIR/greeting"
+DEFAULT="hola rey"
+[[ -f "$LIST" ]] || die "falta $LIST"
+
+raw_current() { cat "$GREET_FILE" 2>/dev/null || printf '%s' "$DEFAULT"; }
+
+resolve() {
+  local v
+  v="$(raw_current)"
+  if [[ "$v" == "random" ]]; then
+    shuf -n 1 "$LIST"
+  elif [[ -n "$v" ]]; then
+    printf '%s' "$v"
+  else
+    printf '%s' "$DEFAULT"
+  fi
+}
+
+set_value() {
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$1" > "$GREET_FILE"
+}
+
+# colores del wallpaper actual (para el saludo en la terminal)
+read_color() {
+  local key="$1" fallback="$2" v=""
+  if [[ -f "$REPO_DIR/generated/colors.env" ]]; then
+    v="$(grep -m1 "^${key}=" "$REPO_DIR/generated/colors.env" | cut -d= -f2 || true)"
+  fi
+  [[ "$v" =~ ^#[0-9a-fA-F]{6}$ ]] && printf '%s' "$v" || printf '%s' "$fallback"
+}
+
+print_ansi() {
+  local text="$1" hex r g b
+  hex="$(read_color PRIMARY '#f5c2e7')"
+  r=$((16#${hex:1:2})); g=$((16#${hex:3:2})); b=$((16#${hex:5:2}))
+  printf '\033[38;2;%d;%d;%dm✿ %s\033[0m\n' "$r" "$g" "$b" "$text"
+}
+
+choose() {
+  have whiptail || die "whiptail no está instalado"
+  local args=() i=1 g sel custom
+  while IFS= read -r g; do
+    [[ -n "$g" ]] || continue
+    args+=("$i" "$g")
+    i=$((i + 1))
+  done < "$LIST"
+  args+=("r" "Aleatorio (cambia en cada terminal)")
+  args+=("c" "Personalizado… (escribe el tuyo)")
+
+  sel="$(whiptail --title "Kawaii Terminal — saludo" --default-item "1" \
+    --menu "¿Cómo te saludo al abrir la terminal?" 24 74 16 \
+    "${args[@]}" 3>&1 1>&2 2>&3)" || exit 0
+
+  case "$sel" in
+    r) set_value random; ok "saludo aleatorio activado" ;;
+    c)
+      custom="$(whiptail --title "Saludo personalizado" \
+        --inputbox "Escribe tu saludo:" 10 70 "$(raw_current)" 3>&1 1>&2 2>&3)" || exit 0
+      custom="${custom#"${custom%%[![:space:]]*}"}"
+      custom="${custom%"${custom##*[![:space:]]}"}"
+      [[ -n "$custom" ]] || { warn "vacío, sin cambios"; exit 0; }
+      set_value "$custom"
+      ok "saludo guardado: $custom"
+      ;;
+    *)
+      g="$(sed -n "${sel}p" "$LIST")"
+      set_value "$g"
+      ok "saludo guardado: $g"
+      ;;
+  esac
+  have notify-send && notify-send -i preferences-desktop "Kawaii Terminal" "Saludo: $(resolve)" 2>/dev/null || true
+}
+
+case "${1:-choose}" in
+  choose) choose ;;
+  --print|print) print_ansi "$(resolve)" ;;
+  --list|list)
+    local_i=1
+    while IFS= read -r g; do
+      printf '%2d  %s\n' "$local_i" "$g"
+      local_i=$((local_i + 1))
+    done < "$LIST"
+    printf ' r  (aleatorio)\n'
+    ;;
+  --set|set)
+    [[ -n "${2:-}" ]] || die "uso: greeting --set \"texto\""
+    set_value "$2"
+    ok "saludo guardado: $2"
+    ;;
+  --random|random) set_value random; ok "saludo aleatorio activado" ;;
+  --next|next)
+    cur="$(raw_current)"
+    if [[ "$cur" == "random" ]]; then
+      set_value "$(head -1 "$LIST")"
+    else
+      n="$(grep -nxF -- "$cur" "$LIST" | cut -d: -f1 | head -1 || true)"
+      total="$(wc -l < "$LIST")"
+      n="${n:-0}"
+      next=$((n % total + 1))
+      set_value "$(sed -n "${next}p" "$LIST")"
+    fi
+    ok "saludo: $(raw_current)"
+    ;;
+  --status|status)
+    printf 'modo=%s saludo=%s\n' "$(raw_current)" "$(resolve)"
+    ;;
+  *)
+    cat >&2 <<EOF
+uso: greeting [choose|--list|--set "texto"|--random|--next|--print|--status]
+EOF
+    exit 1
+    ;;
+esac

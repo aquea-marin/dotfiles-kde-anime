@@ -38,7 +38,10 @@ main() {
   # Volumen / ajustes
   chime "$STEREO/audio-volume-change.oga" 1174.66 1174.66 0.18 0.22 0.10 0.08
 
-  run tee "$THEME_DIR/index.theme" >/dev/null <<'EOF'
+  if (( DRY_RUN )); then
+    printf '%s[dry]%s write %s/index.theme\n' "$C_YEL" "$C_RESET" "$THEME_DIR"
+  else
+    cat > "$THEME_DIR/index.theme" <<'EOF'
 [Sound Theme]
 Name=KawaiiPastel
 Inherits=freedesktop
@@ -47,6 +50,7 @@ Directories=stereo
 [stereo]
 OutputProfile=stereo
 EOF
+  fi
 
   run kwriteconfig6 --file kdeglobals --group Sounds --key Theme KawaiiPastel
   ok "Tema KawaiiPastel generado en $THEME_DIR y activado"

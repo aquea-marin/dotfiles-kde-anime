@@ -8,11 +8,18 @@
   "margin-left": 10,
   "margin-right": 10,
   "margin-bottom": 0,
-  "spacing": 6,
+  "spacing": 4,
+  "exclusive": true,
+  "gtk-layer-shell": true,
+  "reload_style_on_change": true,
 
   "modules-left": [
     "custom/launcher",
-    "custom/workspaces",
+    "custom/ws1",
+    "custom/ws2",
+    "custom/ws3",
+    "custom/ws4",
+    "custom/ws5",
     "custom/screenshot"
   ],
   "modules-center": [
@@ -20,49 +27,78 @@
     "custom/media"
   ],
   "modules-right": [
-    "custom/wallpaper",
-    "custom/barselect",
-    "tray",
     "pulseaudio",
     "network",
     "cpu",
     "memory",
-    "battery",
+    "custom/wallpaper",
+    "custom/barselect",
+    "tray",
     "custom/power"
   ],
 
   "custom/launcher": {
-    "format": "  ",
-    "tooltip-format": "Lanzador (fuzzel)",
+    "format": "󰣇  apps",
+    "tooltip-format": "Lanzador de apps (fuzzel)",
     "on-click": "fuzzel"
   },
 
-  "custom/workspaces": {
-    "exec": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh status",
+  "custom/ws1": {
+    "exec": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh btn 1",
     "interval": 1,
     "return-type": "json",
-    "tooltip": true,
-    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh next",
-    "on-click-right": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh prev",
+    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh goto 1",
+    "on-scroll-up": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh next",
+    "on-scroll-down": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh prev"
+  },
+  "custom/ws2": {
+    "exec": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh btn 2",
+    "interval": 1,
+    "return-type": "json",
+    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh goto 2",
+    "on-scroll-up": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh next",
+    "on-scroll-down": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh prev"
+  },
+  "custom/ws3": {
+    "exec": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh btn 3",
+    "interval": 1,
+    "return-type": "json",
+    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh goto 3",
+    "on-scroll-up": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh next",
+    "on-scroll-down": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh prev"
+  },
+  "custom/ws4": {
+    "exec": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh btn 4",
+    "interval": 1,
+    "return-type": "json",
+    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh goto 4",
+    "on-scroll-up": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh next",
+    "on-scroll-down": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh prev"
+  },
+  "custom/ws5": {
+    "exec": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh btn 5",
+    "interval": 1,
+    "return-type": "json",
+    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh goto 5",
     "on-scroll-up": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh next",
     "on-scroll-down": "$HOME/Documentos/dotfiles-kde-anime/bar/workspaces.sh prev"
   },
 
   "custom/screenshot": {
-    "format": "  ",
+    "format": "󰹑",
     "tooltip-format": "Click izq: Región | Click der: Pantalla completa",
     "on-click": "spectacle -r -b",
     "on-click-right": "spectacle -f -b"
   },
 
   "custom/wallpaper": {
-    "format": "",
+    "format": "󰸉",
     "tooltip-format": "Siguiente fondo (los colores se adaptan)",
     "on-click": "$HOME/Documentos/dotfiles-kde-anime/bin/cycle-wallpaper"
   },
 
   "custom/barselect": {
-    "format": "",
+    "format": "󰍜",
     "tooltip-format": "Cambiar barra (waybar / panel Plasma / ambas)",
     "on-click": "kitty -e $HOME/Documentos/dotfiles-kde-anime/bin/bar-select"
   },
@@ -75,16 +111,22 @@
   },
 
   "clock": {
-    "format": "{:%H:%M}",
-    "format-alt": "{:%a %d %b}",
-    "tooltip-format": "<tt><small>{calendar}</small></tt>"
+    "format": "󰥔  {:%H:%M}",
+    "format-alt": "󰃭  {:%a %d %b}",
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar": {
+      "mode": "month",
+      "format": {
+        "today": "<span color='#f5c2e7'><b>{}</b></span>"
+      }
+    }
   },
 
   "custom/media": {
-    "format": "   {}",
-    "max-length": 22,
+    "format": "󰎆  {}",
+    "max-length": 28,
     "interval": 3,
-    "exec": "playerctl metadata --format '{{ artist }} - {{ title }}' 2>/dev/null || echo ''",
+    "exec": "playerctl metadata --format '{{ artist }} - {{ title }}' 2>/dev/null || echo 'silencio kawaii'",
     "on-click": "playerctl play-pause",
     "on-scroll-up": "playerctl next",
     "on-scroll-down": "playerctl previous"
@@ -92,9 +134,9 @@
 
   "pulseaudio": {
     "format": "{icon} {volume}%",
-    "format-muted": "   Mute",
+    "format-muted": "󰝟 mute",
     "format-icons": {
-      "default": ["", "", ""]
+      "default": ["󰕿", "󰖀", "󰕾"]
     },
     "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
     "on-click-right": "pavucontrol",
@@ -102,9 +144,9 @@
   },
 
   "network": {
-    "format-wifi": "",
-    "format-ethernet": "  ",
-    "format-disconnected": "  ",
+    "format-wifi": "󰤨 {signalStrength}%",
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰤭 off",
     "tooltip-format-wifi": "{essid} ({signalStrength}%)\nIP: {ipaddr}",
     "tooltip-format-ethernet": "Cableado\nIP: {ipaddr}",
     "on-click": "nm-connection-editor"
@@ -112,24 +154,14 @@
 
   "cpu": {
     "interval": 3,
-    "format": " {usage}%",
+    "format": "󰍛 {usage}%",
     "tooltip": true
   },
 
   "memory": {
     "interval": 5,
-    "format": " {percentage}%",
+    "format": "󰘚 {percentage}%",
     "tooltip-format": "{used:0.1f}GB / {total:0.1f}GB"
-  },
-
-  "battery": {
-    "states": {
-      "warning": 30,
-      "critical": 15
-    },
-    "format": "{icon} {capacity}%",
-    "format-charging": " {capacity}%",
-    "format-icons": ["", "", "", "", ""]
   },
 
   "tray": {

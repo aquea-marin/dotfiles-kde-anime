@@ -58,7 +58,7 @@ is_protected() {
 # guard_path <archivo_destino>
 guard_path() {
   is_protected "$1" && die "Ruta protegida, abortando: $1"
-  [[ "$(realpath -m -- "$1")" == /home/sysadmin/* ]] || die "Ruta fuera de \$HOME: $1"
+  [[ "$(realpath -m -- "$1")" == "$HOME"/* ]] || die "Ruta fuera de \$HOME: $1"
   return 0
 }
 
@@ -94,6 +94,13 @@ backup_kde() {
     "$HOME/.config/waybar/config.jsonc"
     "$HOME/.config/waybar/style.css"
     "$HOME/.config/autostart/bar-select.desktop"
+    "$HOME/.config/autostart/wallpaper-watch.desktop"
+    "$HOME/.zshrc"
+    "$HOME/.bashrc"
+    "$HOME/.config/fish/conf.d/kawaii-fastfetch.fish"
+    "$HOME/.config/fastfetch/kawaii.jsonc"
+    "$HOME/.config/fastfetch/kawaii-logo.txt"
+    "$HOME/.config/fuzzel/kawaii.ini"
   )
   mkdir -p "$BACKUP_ROOT/$stamp"
   : > "$BACKUP_ROOT/$stamp/manifest.sha256"

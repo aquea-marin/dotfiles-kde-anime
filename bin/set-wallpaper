@@ -10,9 +10,10 @@ WALL_ABS="$(realpath -- "$WALL")"
 URL="file://$WALL_ABS"
 
 # 1) aplicar el fondo en todos los escritorios
+WALL_DIRS="$HOME/Imágenes/Wallpapers/;$HOME/Imágenes/Fondos de escritorio/;$REPO_DIR/wallpapers/"
 plasma_eval '
 var url = "'"$URL"'";
-var paths = "/home/sysadmin/Imágenes/Wallpapers/;/home/sysadmin/Documentos/dotfiles-kde-anime/wallpapers/";
+var paths = "'"$WALL_DIRS"'";
 desktops().forEach(function(d){
   d.wallpaperPlugin = "org.kde.image";
   d.currentConfigGroup = ["Wallpaper","org.kde.image","General"];
@@ -23,7 +24,17 @@ desktops().forEach(function(d){
 
 # 2) regenerar colores desde el fondo
 if have matugen; then
-  if matugen image "$WALL_ABS" -c "$REPO_DIR/matugen/config.toml" --prefer less-saturation --quiet 2>/dev/null \
+  MATUGEN_CFG="$REPO_DIR/generated/matugen.runtime.toml"
+  run mkdir -p "$REPO_DIR/generated"
+  cat > "$MATUGEN_CFG" <<CFG
+[config]
+version_check = false
+
+[templates.kawaii_colors]
+input_path = '$REPO_DIR/matugen/templates/colors.env'
+output_path = '$REPO_DIR/generated/colors.env'
+CFG
+  if matugen image "$WALL_ABS" -c "$MATUGEN_CFG" --prefer less-saturation --quiet 2>/dev/null \
      && [[ -s "$REPO_DIR/generated/colors.env" ]]; then
     python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/generated/colors.env" --apply-kde
   else
@@ -33,6 +44,8 @@ if have matugen; then
 else
   python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/theme/fallback-colors.env" --apply-kde
 fi
+# refrescar tema de fastfetch con los colores nuevos
+[[ -x "$REPO_DIR/tools/gen-fastfetch.sh" ]] && "$REPO_DIR/tools/gen-fastfetch.sh" >/dev/null 2>&1 || true
 
 # 3) recargar consumidores
 if pgrep -x waybar >/dev/null; then pkill -USR2 -x waybar 2>/dev/null || true; fi
