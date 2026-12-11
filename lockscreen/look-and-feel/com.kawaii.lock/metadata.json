@@ -1,0 +1,16 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      { "Email": "sysadmin@local", "Name": "kawaii-dotfiles" }
+    ],
+    "Category": "Plasma Look And Feel",
+    "Description": "Kawaii night lock screen (dark, wallpaper-aware, hacker-cute avatar)",
+    "Id": "com.kawaii.lock",
+    "License": "GPL-2.0+",
+    "Name": "Kawaii Lock",
+    "Version": "1.0",
+    "Website": ""
+  },
+  "X-Plasma-APIVersion": "2"
+}

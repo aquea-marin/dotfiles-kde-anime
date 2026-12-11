@@ -9,9 +9,10 @@ WALL="$1"
 WALL_ABS="$(realpath -- "$WALL")"
 URL="file://$WALL_ABS"
 
-# 1) aplicar el fondo en todos los escritorios
+# 1) aplicar el fondo en todos los escritorios (Plasma). En Hyprland no forzamos.
 WALL_DIRS="$HOME/Imágenes/Wallpapers/;$HOME/Imágenes/Fondos de escritorio/;$REPO_DIR/wallpapers/"
-plasma_eval '
+if pgrep -x plasmashell >/dev/null 2>&1; then
+  plasma_eval '
 var url = "'"$URL"'";
 var paths = "'"$WALL_DIRS"'";
 desktops().forEach(function(d){
@@ -20,7 +21,16 @@ desktops().forEach(function(d){
   d.writeConfig("Image", url);
   d.writeConfig("SlidePaths", paths);
 });
-' >/dev/null || plasma-apply-wallpaperimage "$WALL_ABS" || warn "no se pudo aplicar el fondo"
+' >/dev/null 2>&1 || plasma-apply-wallpaperimage "$WALL_ABS" >/dev/null 2>&1 || warn "no se pudo aplicar el fondo en Plasma"
+elif command -v hyprctl >/dev/null 2>&1 && pgrep -x Hyprland >/dev/null 2>&1; then
+  # best-effort para Hyprland (swww/hyprpaper si existen)
+  if command -v swww >/dev/null 2>&1; then
+    swww img "$WALL_ABS" --transition-type fade >/dev/null 2>&1 || true
+  elif command -v hyprctl >/dev/null 2>&1; then
+    hyprctl hyprpaper preload "$WALL_ABS" >/dev/null 2>&1 || true
+    hyprctl hyprpaper wallpaper ",$WALL_ABS" >/dev/null 2>&1 || true
+  fi
+fi
 
 # 2) regenerar colores desde el fondo
 if have matugen; then
@@ -36,18 +46,24 @@ output_path = '$REPO_DIR/generated/colors.env'
 CFG
   if matugen image "$WALL_ABS" -c "$MATUGEN_CFG" --prefer less-saturation --quiet 2>/dev/null \
      && [[ -s "$REPO_DIR/generated/colors.env" ]]; then
-    python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/generated/colors.env" --apply-kde
+    python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/generated/colors.env" --apply-kde || warn "no se pudieron aplicar colores (matugen)"
   else
     warn "matugen falló; usando paleta pastel estática"
-    python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/theme/fallback-colors.env" --apply-kde
+    python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/theme/fallback-colors.env" --apply-kde || warn "no se pudieron aplicar colores (fallback)"
   fi
 else
-  python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/theme/fallback-colors.env" --apply-kde
+  python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/theme/fallback-colors.env" --apply-kde || warn "no se pudieron aplicar colores (fallback)"
 fi
 # refrescar tema de fastfetch con los colores nuevos
 [[ -x "$REPO_DIR/tools/gen-fastfetch.sh" ]] && "$REPO_DIR/tools/gen-fastfetch.sh" >/dev/null 2>&1 || true
 
-# 3) recargar consumidores
-if pgrep -x waybar >/dev/null; then pkill -USR2 -x waybar 2>/dev/null || true; fi
-if pgrep -x xsettingsd >/dev/null; then kill -HUP "$(pgrep -x xsettingsd | head -1)" 2>/dev/null || true; fi
+# 3) sincronizar lockscreen (nocturno, acorde al wallpaper) sin QML personalizado
+if [[ -x "$REPO_DIR/bin/apply-lockscreen" ]]; then
+  "$REPO_DIR/bin/apply-lockscreen" "$WALL_ABS" "$REPO_DIR/assets/avatar-kawaii-hacker.png" >/dev/null 2>&1 || true
+fi
+
+# 4) recargar consumidores (best-effort, sin romper el script)
+if pgrep -x waybar >/dev/null 2>&1; then pkill -USR2 -x waybar 2>/dev/null || true; fi
+_xpid="$(pgrep -x xsettingsd 2>/dev/null | head -1 || true)"
+if [[ -n "$_xpid" ]]; then kill -HUP "$_xpid" 2>/dev/null || true; fi
 ok "Fondo + colores actualizados: $(basename "$WALL_ABS")"

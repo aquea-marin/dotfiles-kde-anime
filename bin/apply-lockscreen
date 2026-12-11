@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# apply-lockscreen — aplica lockscreen nocturno: wallpaper oscurecido + avatar + tema Kawaii Lock
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+WALL_ARG="${1:-}"
+WALL=""
+if [[ -n "$WALL_ARG" && -f "$WALL_ARG" ]]; then
+  WALL="$WALL_ARG"
+else
+  WALL_RAW="$(kreadconfig6 --file plasmarc --group Wallpapers --key usersWallpapers 2>/dev/null || true)"
+  IFS=',' read -r -a _walls <<< "$WALL_RAW"
+  for _w in "${_walls[@]}"; do
+    _w="${_w#file://}"
+    [[ -n "$_w" && -f "$_w" ]] && { WALL="$_w"; break; }
+  done
+fi
+[[ -n "$WALL" ]] || WALL="$REPO_DIR/wallpapers/cafes/cafes-01.jpg"
+[[ -f "$WALL" ]] || die "No encuentro wallpaper. Pasa una ruta: apply-lockscreen /ruta/imagen.jpg"
+
+AVATAR_SRC="${2:-$REPO_DIR/assets/avatar-kawaii-hacker.png}"
+OUT_DIR="$STATE_DIR/lockscreen"
+mkdir -p "$OUT_DIR" "$HOME/.local/share/plasma/look-and-feel"
+
+# 1) avatar personalizado
+if [[ -f "$AVATAR_SRC" ]]; then
+  cp -f "$AVATAR_SRC" "$HOME/.face.icon"
+  cp -f "$AVATAR_SRC" "$HOME/.face"
+  ok "Avatar aplicado: $(basename "$AVATAR_SRC")"
+else
+  warn "Avatar no encontrado: $AVATAR_SRC"
+fi
+
+# 2) wallpaper oscurecido/nocturno (tinte azulado según paleta del wallpaper)
+python3 - "$WALL" "$OUT_DIR/lockscreen-wall.jpg" "$REPO_DIR/generated/colors.env" <<'PY'
+import sys, os
+from PIL import Image, ImageEnhance, ImageStat, ImageDraw
+src, out, env = sys.argv[1:4]
+def read_primary(path):
+    try:
+        for line in open(path):
+            if line.startswith('PRIMARY='):
+                h=line.split('=',1)[1].strip().strip('"').lstrip('#')
+                return tuple(int(h[i:i+2],16) for i in (0,2,4))
+    except Exception:
+        pass
+    return (70, 120, 210)
+pr = read_primary(env)
+# mezclar primary con azul nocturno para que se sienta "noche" pero acorde al wallpaper
+tint = (int(pr[0]*0.25+20*0.75), int(pr[1]*0.25+45*0.75), int(pr[2]*0.35+120*0.65))
+img = Image.open(src).convert('RGB')
+# oscurecer
+img = ImageEnhance.Brightness(img).enhance(0.45)
+img = ImageEnhance.Color(img).enhance(0.72)
+# tinte nocturno (depende del wallpaper/paleta)
+overlay = Image.new('RGB', img.size, tint)
+img = Image.blend(img, overlay, 0.30)
+# viñeta suave
+w,h = img.size
+vig = Image.new('L', (w,h), 0)
+d = ImageDraw.Draw(vig)
+steps = max(1, min(w,h)//2)
+for i in range(0, steps, 6):
+    a = int(255 * (i/steps)**1.5 * 0.55)
+    x1, y1 = w-i, h-i
+    if x1 <= i or y1 <= i:
+        break
+    d.rectangle([i, i, x1, y1], outline=a)
+vig = vig.resize((max(1,w//4), max(1,h//4))).resize((w,h))
+img = Image.composite(img, ImageEnhance.Brightness(img).enhance(0.55), vig)
+img.save(out, quality=92)
+print(out)
+PY
+LOCK_WALL="$OUT_DIR/lockscreen-wall.jpg"
+ok "Wallpaper de bloqueo nocturno: $LOCK_WALL"
+
+# 3) (desactivado por seguridad) override QML del lockscreen
+# El Clock.qml personalizado puede quedar incompatible con la versión de Plasma
+# y provocar "Lockscreen QML outdated" o problemas al cargar.
+# Para evitarlo, solo aplicamos wallpaper+avatar por defecto.
+THEME_DST="$HOME/.local/share/plasma/look-and-feel/com.kawaii.lock"
+PLASMA_LOCK_DST="$HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen"
+[[ -d "$PLASMA_LOCK_DST" ]] && rm -rf "$PLASMA_LOCK_DST"
+[[ -d "$THEME_DST" ]] && rm -rf "$THEME_DST"
+ok "Override QML omitido (modo seguro: wallpaper+avatar)"
+
+# 4) configurar kscreenlockerrc
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "$LOCK_WALL"
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key PreviewImage "$LOCK_WALL"
+# no forzar tema QML personalizado (seguridad/compatibilidad)
+kwriteconfig6 --file kscreenlockerrc --group Greeter --key Theme ""
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key PreviewImage "$LOCK_WALL"
+# reloj siempre visible
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group LnF --group General --key alwaysShowClock true
+kwriteconfig6 --file kscreenlockerrc --group Greeter --group LnF --group General --key showMediaControls true
+
+ok "Lockscreen configurada (nocturna + avatar + reloj)."
+echo "Prueba segura: /usr/lib/kscreenlocker_greet --testing  (o bloquea con Win+L)"

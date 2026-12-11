@@ -1,7 +1,23 @@
 # KawaiiPastel — dotfiles KDE Plasma (Manjaro)
 
+> **⚠️ BETA / EN DESARROLLO**  
+> Estos dotfiles **no están terminados**. Pueden cambiar, romper cosas o requerir ajustes manuales.  
+> Úsalos bajo tu propio riesgo. Haz backup antes (el instalador crea backup SHA256, pero igual: revisa).
+
 Rice anime pastel para **KDE Plasma 6.8 en Wayland**, con guardas de seguridad,
 backup SHA256 y desinstalación completa.
+
+## Capturas
+
+| Escritorio (Waybar + wallpaper) | Terminal kitty (fastfetch kawaii) |
+|---|---|
+| ![Desktop](assets/screenshots/desktop-plasma.png) | ![Kitty](assets/screenshots/kitty-dotfiles.gif) |
+
+**Wallpapers incluidos (anime cozy/kawaii/cafés):**
+
+| Café | Cozy | Kawaii |
+|---|---|---|
+| ![cafe](wallpapers/cafes/cafes-01.jpg) | ![cozy](wallpapers/cozy/cozy-01.jpg) | ![kawaii](wallpapers/kawaii/kawaii-01.jpg) |
 
 ## Qué incluye
 
@@ -16,6 +32,7 @@ backup SHA256 y desinstalación completa.
   (`suave`, `rapido`, `cinematografico`, `instantaneo`).
 - **Waybar estilo Hyprland** adaptada a KDE: escritorios vía D-Bus de KWin
   (click/scroll), launcher fuzzel, capturas con spectacle, multimedia, sistema.
+- **Taskbar en Waybar** para recuperar ventanas minimizadas (click para activar).
 - **Selector de barra al iniciar** (`bin/bar-select`, whiptail en kitty):
   waybar / panel Plasma / **ambas conviviendo**. Cambio en caliente.
 - **Sonidos sintetizados** con ffmpeg (tema KawaiiPastel, sin licencias de terceros).
@@ -47,10 +64,18 @@ backup SHA256 y desinstalación completa.
 
 Al iniciar sesión, `autostart` abre el selector de barra en kitty.
 
+## Atajos de teclado (mínimos)
+
+- `Meta` = tecla Windows.
+- `Meta+Enter` terminal (kitty/konsole) · `Meta+E` Dolphin · `Meta+Q` cerrar ventana
+- `Meta+W` overview (recuperar ventanas) · `Alt+Tab` cambiar ventana
+- `Meta+1..5` ir a escritorio · `Meta+Shift+1..5` mover ventana a escritorio
+- `Meta+D` mostrar escritorio · `Meta+L` bloquear · `Meta+Shift+S` captura región
+
 ## Estructura
 
 ```
-bin/       bar-select, set-wallpaper, cycle-wallpaper, wallpaper-watch, greeting
+bin/       bar-select, set-wallpaper, cycle-wallpaper, wallpaper-watch, greeting, apply-keybinds
 bar/       waybar: plantilla, CSS, workspaces.sh (KWin D-Bus)
 kitty/     kitty.conf optimizado
 fastfetch/ logo gatito + plantilla de config (colores dinámicos)
@@ -76,6 +101,12 @@ Rutas blindadas: `Documentos/Proyecto predeterminado`, `Proyectos/`, `code/`,
 
 Cada ejecución crea `backup/<timestamp>/` con copia + `manifest.sha256`.
 `uninstall.sh` verifica hashes y restaura el estado original.
+
+## Estado (beta)
+
+- Probado en Manjaro + KDE Plasma 6 (Wayland). 
+- El lockscreen personalizado QML quedó en modo seguro por compatibilidad (wallpaper nocturno + avatar).
+- Algunas funciones dependen de `matugen`, `waybar`, `fuzzel`, `grim/spectacle`, etc.
 
 ## Licencias
 

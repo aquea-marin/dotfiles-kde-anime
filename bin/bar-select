@@ -56,6 +56,8 @@ apply() {
     *) return 1 ;;
   esac
   printf '%s\n' "$1" > "$CHOICE_FILE"
+  # atajos mínimos útiles (idempotente) para recuperar ventanas/minimizar
+  "$REPO_DIR/bin/apply-keybinds" >/dev/null 2>&1 || true
   have notify-send && notify-send -i preferences-desktop "Kawaii Rice" "$MSG" 2>/dev/null || true
   ok "$MSG"
 }
@@ -100,6 +102,15 @@ choose() {
 
 case "${1:-choose}" in
   choose) choose ;;
+  --boot)
+    # autostart: aplicar elección guardada sin abrir UI (evita ventana molesta al entrar)
+    sleep 3
+    sel="$(current)"
+    case "$sel" in
+      1|2|3) apply "$sel" >/dev/null 2>&1 || true ;;
+      *) : ;;
+    esac
+    ;;
   --next|next)
     case "$(current)" in 1) apply 2 ;; 2) apply 3 ;; *) apply 1 ;; esac ;;
   --apply) apply "${2:?falta 1|2|3}" ;;

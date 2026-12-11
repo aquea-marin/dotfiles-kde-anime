@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# quick-help — guía rápida de entrada al sistema (clean)
+set -Eeuo pipefail
+cat > /tmp/opencode/kawaii-guide.txt << 'TXT'
+  ✦  Guía rápida — tu sistema
+
+  APPS / BÚSQUEDA
+    • Clic en "󰣇 apps" (barra) o abre fuzzel para buscar apps
+    • Super+Enter (Hyprland) / menú de apps en KDE
+
+  ESCRITORIOS (cambiar de tarea rápido)
+    • Clic en 1 2 3 4 5 en la barra
+    • Scroll sobre los números para siguiente/anterior
+
+  CAPTURAS
+    • 󰹑 click izq: región  |  click der: pantalla completa
+
+  TERMINAL (kitty)
+    • Ctrl+Shift+T nueva pestaña  |  Ctrl+Shift+Enter nueva ventana
+    • Ctrl++ / Ctrl+- tamaño de letra
+
+  WALLPAPER Y COLORES
+    • 󰸉 cambia el fondo y los colores se adaptan (matugen)
+
+  IA / AYUDA
+    • "󰚩 IA" en la barra: abre asistente en terminal (opencode)
+    • Pregunta lo que necesites sobre tu sistema
+
+  ENCENDIDO / SESIÓN
+    • Hover en el chevron derecho (󰅁) para ver reloj/calendario y apagado
+    • ⏻ click: menú apagar/reiniciar/salir/suspender/bloquear
+    • ⏻ click der: suspender  |  click medio: bloquear
+
+  PERSONALIZAR MENÚ DE APAGADO (wlogout, azul)
+    • Archivos: ~/Documentos/dotfiles-kde-anime/wlogout/style.css y layout
+    • Copiar a sistema: cp ~/Documentos/dotfiles-kde-anime/wlogout/* ~/.config/wlogout/
+    • Cambiar color azul rápido (ejemplo):
+        sed -i "s/rgba(70, 120, 210, 0.28)/rgba(60, 140, 255, 0.30)/" ~/.config/wlogout/style.css
+    • Con kitty+IA: abre "󰚩 IA" y pide "cambia wlogout a tonos azul X, limpio y ordenado"
+      (o edita con: kitty -e nano ~/.config/wlogout/style.css)
+
+  Consejo: mantén todo en ~/prog y usa git para tus proyectos.
+TXT
+if command -v kitty >/dev/null 2>&1; then
+  kitty --title "Guía rápida" -e bash -lc 'less -R /tmp/opencode/kawaii-guide.txt; echo; read -rp "Pulsa Enter para cerrar..."'
+else
+  ${PAGER:-less} /tmp/opencode/kawaii-guide.txt
+fi

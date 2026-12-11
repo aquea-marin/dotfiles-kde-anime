@@ -8,7 +8,7 @@
   "margin-left": 10,
   "margin-right": 10,
   "margin-bottom": 0,
-  "spacing": 4,
+  "spacing": 6,
   "exclusive": true,
   "gtk-layer-shell": true,
   "reload_style_on_change": true,
@@ -20,10 +20,12 @@
     "custom/ws3",
     "custom/ws4",
     "custom/ws5",
-    "custom/screenshot"
+    "custom/screenshot",
+    "custom/greeting",
+    "custom/ai"
   ],
   "modules-center": [
-    "clock",
+    "wlr/taskbar",
     "custom/media"
   ],
   "modules-right": [
@@ -34,8 +36,27 @@
     "custom/wallpaper",
     "custom/barselect",
     "tray",
-    "custom/power"
+    "group/group-right"
   ],
+
+  "group/group-right": {
+    "orientation": "inherit",
+    "drawer": {
+      "transition-duration": 300,
+      "children-class": "drawer-child",
+      "transition-left-to-right": false
+    },
+    "modules": [
+      "custom/reveal",
+      "clock",
+      "custom/power"
+    ]
+  },
+
+  "custom/reveal": {
+    "format": "󰅁",
+    "tooltip-format": "Mostrar reloj/calendario y apagado"
+  },
 
   "custom/launcher": {
     "format": "󰣇  apps",
@@ -91,6 +112,20 @@
     "on-click-right": "spectacle -f -b"
   },
 
+  "custom/greeting": {
+    "exec": "$HOME/Documentos/dotfiles-kde-anime/bar/greeting.sh",
+    "interval": 60,
+    "return-type": "json",
+    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bin/quick-help"
+  },
+
+  "custom/ai": {
+    "format": "󰚩  IA",
+    "tooltip-format": "Ayuda con IA / guía de entrada al sistema",
+    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bin/ai-help",
+    "on-click-right": "$HOME/Documentos/dotfiles-kde-anime/bin/quick-help"
+  },
+
   "custom/wallpaper": {
     "format": "󰸉",
     "tooltip-format": "Siguiente fondo (los colores se adaptan)",
@@ -105,31 +140,56 @@
 
   "custom/power": {
     "format": "⏻",
-    "tooltip-format": "Click izq: Bloquear | Click der: Suspender",
-    "on-click": "loginctl lock-session",
-    "on-click-right": "systemctl suspend"
+    "tooltip-format": "Apagar/Reiniciar/Salir (click) | Click der: Suspender | Medio: Bloquear",
+    "on-click": "wlogout -b 5 -c 20 -r 20 -m 20 2>/dev/null || systemctl poweroff",
+    "on-click-right": "systemctl suspend",
+    "on-click-middle": "loginctl lock-session"
+  },
+
+  "wlr/taskbar": {
+    "format": "{icon} {title:.14}",
+    "icon-size": 16,
+    "spacing": 6,
+    "tooltip-format": "{title}\n{app_id}",
+    "on-click": "activate",
+    "on-click-middle": "close",
+    "on-click-right": "minimize-raise",
+    "ignore-list": ["waybar"]
   },
 
   "clock": {
     "format": "󰥔  {:%H:%M}",
     "format-alt": "󰃭  {:%a %d %b}",
-    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "tooltip-format": "<span size='larger' color='#f5c2e7'><b>  {:%A %d de %B}  </b></span>\n\n<tt><small>{calendar}</small></tt>",
     "calendar": {
       "mode": "month",
+      "weeks-pos": "right",
+      "on-scroll": 1,
       "format": {
-        "today": "<span color='#f5c2e7'><b>{}</b></span>"
+        "months": "<span color='#b4befe'><b>{}</b></span>",
+        "days": "<span color='#cdd6f4'>{}</span>",
+        "weeks": "<span color='#89dceb'>W{}</span>",
+        "weekdays": "<span color='#f9e2af'><b>{}</b></span>",
+        "today": "<span color='#f5c2e7'><b><u>{}</u></b></span>"
       }
+    },
+    "actions": {
+      "on-click-right": "mode",
+      "on-scroll-up": "shift_up",
+      "on-scroll-down": "shift_down"
     }
   },
 
   "custom/media": {
     "format": "󰎆  {}",
-    "max-length": 28,
+    "max-length": 18,
     "interval": 3,
-    "exec": "playerctl metadata --format '{{ artist }} - {{ title }}' 2>/dev/null || echo 'silencio kawaii'",
+    "exec": "playerctl metadata --format '{{ artist }} - {{ title }}' 2>/dev/null || echo 'Sin música'",
     "on-click": "playerctl play-pause",
     "on-scroll-up": "playerctl next",
-    "on-scroll-down": "playerctl previous"
+    "on-scroll-down": "playerctl previous",
+    "tooltip": true,
+    "escape": true
   },
 
   "pulseaudio": {

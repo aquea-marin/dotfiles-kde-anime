@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# ai-help — abre ayuda con IA en terminal (OpenCode) o muestra fallback
+set -Eeuo pipefail
+
+prompt="Hola, soy el usuario de este sistema. Dame una guía breve y cordial para empezar (escritorios 1-5, lanzar apps, terminal, capturas, wallpaper) y ayúdame con lo que te pida. Responde en español, claro y corto."
+
+if command -v opencode >/dev/null 2>&1; then
+  # abre opencode en terminal con un prompt inicial amable
+  exec kitty --title "Ayuda IA" -e bash -lc "opencode --prompt $(printf '%q' "$prompt")"
+fi
+
+# fallback si no hay opencode
+cat << 'TXT'
+No encontré "opencode" en PATH.
+Instálalo o abre tu asistente de IA y pide:
+  "Guía rápida para usar mi sistema KDE con waybar (escritorios 1-5, apps, terminal, capturas)"
+TXT
+read -rp "Pulsa Enter para cerrar..."

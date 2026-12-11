@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# apply-desktop-clock — instala el widget de reloj kawaii para el escritorio Plasma
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+SRC="$REPO_DIR/plasma/plasmoids/com.kawaii.clock"
+DST="$HOME/.local/share/plasma/plasmoids/com.kawaii.clock"
+[[ -d "$SRC" ]] || die "No existe $SRC"
+
+mkdir -p "$HOME/.local/share/plasma/plasmoids"
+rm -rf "$DST"
+cp -r "$SRC" "$DST"
+ok "Widget instalado: com.kawaii.clock (Kawaii Clock)"
+
+echo
+echo "Para añadirlo al escritorio:"
+echo "  1) Clic derecho en el escritorio → 'Entrar en modo edición' / 'Añadir widgets'"
+echo "  2) Busca 'Kawaii Clock' y arrástralo al escritorio"
+echo "  3) (Opcional) quita el reloj viejo si quieres"
+echo
+echo "Personalizar (tamaño/colores/formato): edita"
+echo "  $DST/contents/ui/main.qml"
+echo "  (luego: kquitapp6 plasmashell && kstart plasmashell)"

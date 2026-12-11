@@ -88,6 +88,12 @@ main() {
   fi
   run kwriteconfig6 --file kdeglobals --group General --key fixed \
     "JetBrains Mono Nerd Font,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  # Konsole: usar el esquema KawaiiPastel en todos los perfiles del usuario
+  local prof
+  for prof in "$HOME"/.local/share/konsole/*.profile; do
+    [[ -f "$prof" ]] || continue
+    run kwriteconfig6 --file "$prof" --group Appearance --key ColorScheme KawaiiPastel
+  done
 
   step "4/9 GTK3/GTK4 + xsettingsd (fix apps)"
   run "$REPO_DIR/tools/gen-colors.sh"
@@ -105,8 +111,18 @@ main() {
   # limpiar wallpaperplugin huérfano del panel
   run kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
     --group Containments --group "$PANEL_ID" --key wallpaperplugin --delete || true
-  if (( ! DRY_RUN )); then
-    plasma_eval "panels().forEach(function(p){p.floating=true;p.opacity='translucent';p.hiding='none';});" >/dev/null || true
+  # respetar lo elegido con bar-select: 1=solo waybar (panel oculto), 2/3=panel visible
+  local bar_choice; bar_choice="$(cat "$STATE_DIR/bar-choice" 2>/dev/null || echo 3)"
+  if [[ "$bar_choice" == 1 ]]; then
+    run kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
+      --group Containments --group "$PANEL_ID" --group General --key panelVisibility 1
+    if (( ! DRY_RUN )); then
+      plasma_eval "panels().forEach(function(p){p.floating=true;p.opacity='translucent';p.hiding='autohide';});" >/dev/null || true
+    fi
+  else
+    if (( ! DRY_RUN )); then
+      plasma_eval "panels().forEach(function(p){p.floating=true;p.opacity='translucent';p.hiding='none';});" >/dev/null || true
+    fi
   fi
   run "$REPO_DIR/bin/set-wallpaper" "$wall"
 
@@ -123,6 +139,9 @@ main() {
   run mkdir -p "$HOME/.config/fish/conf.d" "$HOME/.config/fuzzel"
   run cp -f "$REPO_DIR/shell/kawaii-fastfetch.fish" "$HOME/.config/fish/conf.d/kawaii-fastfetch.fish"
   run cp -f "$REPO_DIR/fuzzel/fuzzel.ini" "$HOME/.config/fuzzel/kawaii.ini"
+  run mkdir -p "$HOME/.config/wlogout"
+  run cp -f "$REPO_DIR/wlogout/layout" "$HOME/.config/wlogout/layout"
+  run cp -f "$REPO_DIR/wlogout/style.css" "$HOME/.config/wlogout/style.css"
   if (( ! DRY_RUN )); then
     local rc marker=">>> KawaiiPastel fastfetch >>>"
     for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
@@ -139,10 +158,11 @@ main() {
 [Desktop Entry]
 Type=Application
 Name=Kawaii Bar Selector
-Comment=Elige waybar / panel Plasma / ambas
-Exec=kitty -e $REPO_DIR/bin/bar-select
+Comment=Aplica la barra elegida al iniciar sesión (sin ventana)
+Exec=$REPO_DIR/bin/bar-select --boot
 Terminal=false
 X-KDE-autostart-after=panel
+X-KDE-autostart-phase=2
 EOF
     if have inotifywait; then
       cat > "$HOME/.config/autostart/wallpaper-watch.desktop" <<EOF
@@ -152,6 +172,7 @@ Name=Kawaii Wallpaper Watch
 Comment=Recolorea al cambiar el fondo
 Exec=$REPO_DIR/bin/wallpaper-watch
 Terminal=false
+X-KDE-autostart-phase=2
 EOF
     fi
   else

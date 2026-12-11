@@ -1,4 +1,5 @@
 @import "colors.css";
+@import "mode.css";
 
 /* Estilo inspirado en barras Hyprland (end-4/waybar): cápsulas flotantes, pastel. */
 
@@ -28,11 +29,12 @@ window#waybar {
 #custom-wallpaper,
 #custom-barselect,
 #tray,
-#custom-power {
+#custom-power,
+#custom-reveal {
   background: alpha(@bg_alpha, 0.86);
   color: @text_soft;
-  padding: 4px 14px;
-  margin: 4px 3px;
+  padding: 4px 12px;
+  margin: 4px 2px;
   border-radius: 18px;
   border: 1px solid alpha(@lavender, 0.18);
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
@@ -48,7 +50,8 @@ window#waybar {
 #memory:hover,
 #custom-wallpaper:hover,
 #custom-barselect:hover,
-#custom-power:hover {
+#custom-power:hover,
+#custom-reveal:hover {
   background: alpha(@surface_alpha, 0.96);
   border-color: alpha(@lavender, 0.45);
 }
@@ -75,7 +78,7 @@ window#waybar {
 #custom-ws4,
 #custom-ws5 {
   background: alpha(@bg_alpha, 0.78);
-  color: #7f849c;
+  color: alpha(@text_soft, 0.62);
   padding: 4px 10px;
   margin: 4px 2px;
   border-radius: 14px;
@@ -107,6 +110,36 @@ window#waybar {
 #custom-wallpaper { color: @peach; }
 #custom-barselect { color: @aqua; }
 
+/* saludo + ayuda IA (rellena el hueco y da bienvenida) */
+#custom-greeting {
+  color: @text_soft;
+  background: transparent;
+  padding: 4px 8px;
+  margin: 4px 0px;
+  border: none;
+  box-shadow: none;
+  font-weight: 500;
+}
+#custom-greeting:hover {
+  background: transparent;
+  border: none;
+  color: @lavender;
+}
+#custom-ai {
+  color: @lavender;
+  background: transparent;
+  border: none;
+  border-radius: 14px;
+  padding: 4px 10px;
+  margin: 4px 2px;
+  box-shadow: none;
+  font-weight: 600;
+}
+#custom-ai:hover {
+  background: alpha(@lavender, 0.14);
+  color: @pink;
+}
+
 #clock {
   color: @lavender;
   background: alpha(@lavender, 0.10);
@@ -118,9 +151,9 @@ window#waybar {
 
 #custom-media {
   color: @aqua;
-  min-width: 120px;
-  padding-left: 14px;
-  padding-right: 14px;
+  min-width: 0;
+  padding-left: 12px;
+  padding-right: 12px;
 }
 
 #pulseaudio { color: @sky; }
@@ -139,13 +172,65 @@ window#waybar {
 #tray > .passive { -gtk-icon-effect: dim; }
 #tray > .needs-attention { -gtk-icon-effect: highlight; background: alpha(@red, 0.15); border-radius: 10px; }
 
+/* taskbar: muestra ventanas (incluye minimizadas) para poder recuperarlas */
+#taskbar {
+  background: transparent;
+  margin: 0 2px;
+  padding: 0;
+}
+#taskbar button {
+  background: alpha(@bg_alpha, 0.72);
+  color: @text_soft;
+  padding: 4px 10px;
+  margin: 4px 2px;
+  border-radius: 14px;
+  border: 1px solid alpha(@lavender, 0.14);
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+#taskbar button:hover {
+  background: alpha(@surface_alpha, 0.96);
+  border-color: alpha(@lavender, 0.40);
+}
+#taskbar button.active {
+  background: alpha(@lavender, 0.18);
+  color: @lavender;
+  border-color: alpha(@lavender, 0.40);
+}
+#taskbar button.minimized {
+  color: alpha(@text_soft, 0.45);
+  background: alpha(@bg_alpha, 0.45);
+  border-style: dashed;
+}
+#taskbar button.minimized:hover {
+  color: @text_soft;
+  background: alpha(@surface_alpha, 0.85);
+}
+
+/* drawer derecho (hover revela reloj/calendario y apagado, estilo end-4) */
+#group-right {
+  background: transparent;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+#custom-reveal {
+  color: @lavender;
+  padding-left: 10px;
+  padding-right: 10px;
+  margin-right: 2px;
+}
+#custom-reveal:hover {
+  color: @pink;
+  background: alpha(@lavender, 0.14);
+}
+
 #custom-power {
   color: @red;
   background: alpha(@red, 0.10);
   font-size: 14px;
-  padding-left: 13px;
-  padding-right: 16px;
-  margin-right: 2px;
+  padding-left: 12px;
+  padding-right: 14px;
+  margin-right: 4px;
   border-color: alpha(@red, 0.25);
 }
 #custom-power:hover {

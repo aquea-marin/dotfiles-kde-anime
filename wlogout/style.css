@@ -1,0 +1,49 @@
+/* wlogout kawaii/clean — colores azulados (cámbialos con kitty/IA) */
+* {
+  all: unset;
+  font-family: "JetBrainsMono Nerd Font", "Fira Sans", sans-serif;
+}
+
+window {
+  background-color: rgba(20, 24, 38, 0.55);
+}
+
+button {
+  margin: 14px;
+  padding: 18px 10px;
+  min-width: 170px;
+  min-height: 120px;
+  border-radius: 22px;
+  color: #dce8ff;
+  background-color: rgba(70, 120, 210, 0.28);
+  border: 2px solid rgba(130, 180, 255, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+button label {
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+button:hover, button:focus {
+  background-color: rgba(90, 150, 255, 0.48);
+  border-color: rgba(180, 220, 255, 0.90);
+  color: #ffffff;
+}
+
+button:active {
+  background-color: rgba(60, 110, 200, 0.62);
+}
+
+#lock { background-image: image(url("/usr/share/wlogout/assets/lock.svg")); }
+#logout { background-image: image(url("/usr/share/wlogout/assets/logout.svg")); }
+#suspend { background-image: image(url("/usr/share/wlogout/assets/suspend.svg")); }
+#reboot { background-image: image(url("/usr/share/wlogout/assets/reboot.svg")); }
+#shutdown { background-image: image(url("/usr/share/wlogout/assets/shutdown.svg")); }
+
+#lock, #logout, #suspend, #reboot, #shutdown {
+  background-repeat: no-repeat;
+  background-position: center 28%;
+  background-size: 28%;
+}

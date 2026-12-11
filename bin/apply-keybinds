@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# apply-keybinds — atajos de teclado mínimos y útiles (KDE/KWin).
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+step "Aplicando atajos de teclado mínimos"
+# Nota: usamos kwriteconfig6; los atajos se recargan con kglobalaccel.
+# Formato: "lista_de_teclas,lista_por_defecto,Descripción"
+
+# --- lanzadores / sistema ---
+kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.konsole.desktop --key _launch "Meta+Return,none,Konsole"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.dolphin.desktop --key _launch "Meta+E,none,Dolphin"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.spectacle.desktop --key RectangularRegionScreenShot "Meta+Shift+S,Meta+Shift+Print,Captura región"
+kwriteconfig6 --file kglobalshortcutsrc --group services --group org.kde.spectacle.desktop --key _launch "Print,Print,Spectacle"
+
+# --- KWin / ventanas ---
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Window Close" "Meta+Q,Alt+F4,Cerrar ventana"
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Window Maximize" "Meta+Up,Meta+PgUp,Maximizar ventana"
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Window Minimize" "Meta+Down,Meta+PgDown,Minimizar ventana"
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Overview" "Meta+W,Meta+W,Alternar vista general"
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Expose" "Meta+Tab,Ctrl+F9,Presentar ventanas (todas)"
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Show Desktop" "Meta+D,Meta+D,Mostrar escritorio"
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Walk Through Windows" "Alt+Tab,Alt+Tab,Cambiar de ventana"
+kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Walk Through Windows (Reverse)" "Alt+Shift+Tab,Alt+Shift+Tab,Cambiar de ventana (inversa)"
+
+# --- escritorios 1-5 ---
+for n in 1 2 3 4 5; do
+  kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Switch to Desktop $n" "Meta+$n,Ctrl+F$n,Ir al escritorio $n"
+  kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "Window to Desktop $n" "Meta+Shift+$n,,Mover ventana al escritorio $n"
+done
+
+# --- bloqueo sesión ---
+kwriteconfig6 --file kglobalshortcutsrc --group ksmserver --key "Lock Session" "Meta+L\tScreensaver,Meta+L\tScreensaver,Bloquear sesión"
+
+# recargar atajos
+kquitapp6 kglobalaccel 2>/dev/null || true
+sleep 1
+kglobalaccel6 >/dev/null 2>&1 & disown || true
+
+ok "Atajos aplicados (Meta+Enter terminal, Meta+E archivos, Meta+Q cerrar, Meta+W overview, Meta+D escritorio, Meta+1..5 escritorios, Meta+L bloquear, Meta+Shift+S captura)"

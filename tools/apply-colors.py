@@ -270,7 +270,7 @@ def waybar_colors(c):
     sec = good(c, "SECONDARY", "#89dceb")
     ter = good(c, "TERTIARY", "#94e2d5")
     err = good(c, "ERROR", "#f38ba8")
-    pc = good(c, "PRIMARY_CONTAINER", "#f5c2e7")
+    pc = good(c, "ON_PRIMARY_CONTAINER", "#f5c2e7")
     css = f"""/* KawaiiPastel (generado por matugen) — no editar */
 @define-color bg_alpha {rgba(bg, 0.85)};
 @define-color surface_alpha {rgba(surf, 0.75)};
@@ -293,44 +293,48 @@ def fuzzel_colors(c):
     text = good(c, "ON_BACKGROUND", "#cdd6f4")
     sub = good(c, "ON_SURFACE_VARIANT", "#a6adc8")
     prim = good(c, "PRIMARY", "#b4befe")
-    pc = good(c, "PRIMARY_CONTAINER", "#f5c2e7")
+    pc = good(c, "ON_PRIMARY_CONTAINER", "#f5c2e7")
     onprim = good(c, "ON_PRIMARY", "#1e1e2e")
     # fuzzel wants rrggbbaa without #
     def hx(h): return h.lstrip('#').lower()
     ini = f"""# KawaiiPastel — fuzzel (generado por matugen) — no editar
 [main]
-font=JetBrainsMono Nerd Font:size=12
-prompt=❯ 
+font=JetBrainsMono Nerd Font:size=13
+prompt=> 
+placeholder=Buscar app...
 icon-theme=Papirus-Dark
 icons-enabled=yes
 fields=name,generic,comment,categories,filename,keywords
 terminal=kitty -e
-lines=12
-width=42
-horizontal-pad=24
-vertical-pad=16
-inner-pad=10
-image-size-ratio=0.45
-line-height=24
+lines=10
+width=44
+horizontal-pad=28
+vertical-pad=20
+inner-pad=12
+image-size-ratio=0.5
+line-height=26
+letter-spacing=0
 layer=overlay
 exit-on-keyboard-focus-loss=yes
+match-mode=fzf
+show-actions=yes
 
 [colors]
-background={hx(bg)}e6
+background={hx(bg)}ec
 text={hx(text)}ff
 prompt={hx(prim)}ff
-placeholder={hx(sub)}ff
+placeholder={hx(sub)}cc
 input={hx(text)}ff
 match={hx(pc)}ff
-selection={hx(sv)}ff
+selection={hx(sv)}f2
 selection-text={hx(text)}ff
-selection-match={hx(pc)}ff
-counter={hx(sub)}ff
-border={hx(prim)}cc
+selection-match={hx(prim)}ff
+counter={hx(sub)}cc
+border={hx(prim)}d9
 
 [border]
 width=2
-radius=18
+radius=20
 """
     write(f"{HOME}/.config/fuzzel/fuzzel.ini", ini)
 

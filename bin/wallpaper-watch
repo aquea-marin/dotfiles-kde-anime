@@ -1,27 +1,46 @@
 #!/usr/bin/env bash
 # wallpaper-watch — vigila cambios de fondo (KDE) y re-deriva los colores.
-# Requiere inotify-tools (se instala con install.sh). Uso: wallpaper-watch &
+# Requiere inotify-tools. Uso: wallpaper-watch &
 set -Eeuo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 
-have inotifywait || die "falta inotify-tools (inotifywait)"
+have inotifywait || exit 0
+
 CONF="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
-[[ -f "$CONF" ]] || die "no existe $CONF"
+LOCK="$STATE_DIR/wallpaper-watch.lock"
+mkdir -p "$STATE_DIR"
+
+# instancia única
+exec 9>"$LOCK"
+flock -n 9 || exit 0
+
+cleanup() { exit 0; }
+trap cleanup INT TERM HUP QUIT
 
 current_wall() {
-  local f
+  local f part
   f="$(kreadconfig6 --file plasmarc --group Wallpapers --key usersWallpapers 2>/dev/null || true)"
-  if [[ -z "$f" ]]; then
-    f="$(kreadconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
-        --group Containments --group 1 --group Wallpaper --group org.kde.image \
-        --group General --key Image 2>/dev/null | sed 's|^file://||')"
+  if [[ -n "$f" ]]; then
+    local IFS=,
+    for part in $f; do
+      part="${part#file://}"
+      [[ -f "$part" ]] && { printf '%s' "$part"; return 0; }
+    done
   fi
+  f="$(kreadconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
+      --group Containments --group 1 --group Wallpaper --group org.kde.image \
+      --group General --key Image 2>/dev/null | sed 's|^file://||')"
   printf '%s' "$f"
+}
+
+session_alive() {
+  pgrep -x plasmashell >/dev/null 2>&1 || pgrep -x kwin_wayland >/dev/null 2>&1 || pgrep -x kwin_x11 >/dev/null 2>&1
 }
 
 apply_colors() {
   local img="$1"
   [[ -f "$img" ]] || return 0
+  session_alive || return 0
   if have matugen; then
     local cfg="$REPO_DIR/generated/matugen.runtime.toml"
     mkdir -p "$REPO_DIR/generated"
@@ -33,21 +52,48 @@ version_check = false
 input_path = '$REPO_DIR/matugen/templates/colors.env'
 output_path = '$REPO_DIR/generated/colors.env'
 CFG
-    if matugen image "$img" -c "$cfg" --prefer less-saturation --quiet 2>/dev/null; then
-      python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/generated/colors.env" --apply-kde >/dev/null
+    if matugen image "$img" -c "$cfg" --prefer less-saturation --quiet >/dev/null 2>&1; then
+      python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/generated/colors.env" --apply-kde >/dev/null 2>&1 || true
       "$REPO_DIR/tools/gen-fastfetch.sh" >/dev/null 2>&1 || true
     fi
   fi
-  pkill -USR2 -x waybar 2>/dev/null || true
-  pgrep -x xsettingsd >/dev/null && kill -HUP "$(pgrep -x xsettingsd | head -1)" 2>/dev/null || true
+  pkill -USR2 -x waybar >/dev/null 2>&1 || true
+  if pgrep -x xsettingsd >/dev/null 2>&1; then
+    kill -HUP "$(pgrep -x xsettingsd | head -1)" >/dev/null 2>&1 || true
+  fi
 }
 
+# esperar a que aparezca una sesión KDE/Plasma (evita correr en Hyprland u otras sesiones)
+for _ in $(seq 1 60); do
+  session_alive && break
+  sleep 2
+done
+session_alive || exit 0
+
+# no hacer nada en Hyprland (este watcher es para Plasma/KDE)
+if pgrep -x Hyprland >/dev/null 2>&1; then
+  exit 0
+fi
+
+# esperar a que termine de cargar (evita disparos/errores al entrar)
+sleep 15
+for _ in $(seq 1 20); do
+  [[ -f "$CONF" ]] && break
+  sleep 2
+done
+[[ -f "$CONF" ]] || exit 0
+
 last="$(current_wall)"
-log "vigilando cambios de fondo (actual: $(basename "${last:-?}"))"
-inotifywait -q -m -e close_write -e moved_to --format '%w%f' "$CONF" | while read -r _; do
-  sleep 0.4
+log "vigilando cambios de fondo (actual: $(basename "${last:-none}"))"
+
+while session_alive; do
+  inotifywait -q -t 300 -e close_write -e moved_to "$CONF" >/dev/null 2>&1 || true
+  session_alive || break
+  sleep 2
   img="$(current_wall)"
   [[ -n "$img" && "$img" != "$last" && -f "$img" ]] || continue
   last="$img"
-  apply_colors "$img" && ok "colores actualizados desde $(basename "$img")"
+  apply_colors "$img" >/dev/null 2>&1 || true
+  sleep 2
 done
+exit 0
