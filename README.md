@@ -9,6 +9,10 @@ backup SHA256 y desinstalación completa.
 
 ## Capturas
 
+**Así debería quedar al instalar (resultado esperado):**
+
+![Resultado dotfiles](assets/screenshots/resultado-dotfiles.png)
+
 | Escritorio (Waybar + wallpaper) | Terminal kitty (fastfetch kawaii) |
 |---|---|
 | ![Desktop](assets/screenshots/desktop-plasma.png) | ![Kitty](assets/screenshots/kitty-dotfiles.gif) |
