@@ -20,21 +20,16 @@
     "custom/ws3",
     "custom/ws4",
     "custom/ws5",
-    "custom/screenshot",
-    "custom/greeting",
-    "custom/ai"
+    "wlr/taskbar"
   ],
   "modules-center": [
-    "wlr/taskbar",
-    "custom/media"
+    "clock"
   ],
   "modules-right": [
+    "custom/media",
     "pulseaudio",
     "network",
-    "cpu",
-    "memory",
     "custom/wallpaper",
-    "custom/barselect",
     "tray",
     "group/group-right"
   ],
@@ -48,14 +43,17 @@
     },
     "modules": [
       "custom/reveal",
-      "clock",
+      "custom/barselect",
+      "custom/screenshot",
+      "cpu",
+      "memory",
       "custom/power"
     ]
   },
 
   "custom/reveal": {
     "format": "󰅁",
-    "tooltip-format": "Mostrar reloj/calendario y apagado"
+    "tooltip-format": "Más opciones (barra, captura, sistema, apagado)"
   },
 
   "custom/launcher": {
@@ -147,7 +145,7 @@
   },
 
   "wlr/taskbar": {
-    "format": "{icon} {title:.14}",
+    "format": "{icon}",
     "icon-size": 16,
     "spacing": 6,
     "tooltip-format": "{title}\n{app_id}",
@@ -182,9 +180,10 @@
 
   "custom/media": {
     "format": "󰎆  {}",
-    "max-length": 18,
+    "max-length": 24,
     "interval": 3,
-    "exec": "playerctl metadata --format '{{ artist }} - {{ title }}' 2>/dev/null || echo 'Sin música'",
+    "exec": "playerctl metadata --format '{{ artist }} - {{ title }}' 2>/dev/null || echo ''",
+    "exec-if": "playerctl status 2>/dev/null | grep -qE 'Playing|Paused'",
     "on-click": "playerctl play-pause",
     "on-scroll-up": "playerctl next",
     "on-scroll-down": "playerctl previous",

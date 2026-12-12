@@ -41,6 +41,7 @@ apply_colors() {
   local img="$1"
   [[ -f "$img" ]] || return 0
   session_alive || return 0
+  local applied=0
   if have matugen; then
     local cfg="$REPO_DIR/generated/matugen.runtime.toml"
     mkdir -p "$REPO_DIR/generated"
@@ -53,9 +54,13 @@ input_path = '$REPO_DIR/matugen/templates/colors.env'
 output_path = '$REPO_DIR/generated/colors.env'
 CFG
     if matugen image "$img" -c "$cfg" --prefer less-saturation --quiet >/dev/null 2>&1; then
-      python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/generated/colors.env" --apply-kde >/dev/null 2>&1 || true
+      python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/generated/colors.env" --apply-kde >/dev/null 2>&1 && applied=1 || true
       "$REPO_DIR/tools/gen-fastfetch.sh" >/dev/null 2>&1 || true
     fi
+  fi
+  # fallback: si matugen no está/falló, aplicar paleta pastel para no quedar desincronizado
+  if [[ "$applied" -eq 0 && -f "$REPO_DIR/theme/fallback-colors.env" ]]; then
+    python3 "$REPO_DIR/tools/apply-colors.py" "$REPO_DIR/theme/fallback-colors.env" --apply-kde >/dev/null 2>&1 || true
   fi
   pkill -USR2 -x waybar >/dev/null 2>&1 || true
   if pgrep -x xsettingsd >/dev/null 2>&1; then

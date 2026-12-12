@@ -12,16 +12,21 @@ URL="file://$WALL_ABS"
 # 1) aplicar el fondo en todos los escritorios (Plasma). En Hyprland no forzamos.
 WALL_DIRS="$HOME/Imágenes/Wallpapers/;$HOME/Imágenes/Fondos de escritorio/;$REPO_DIR/wallpapers/"
 if pgrep -x plasmashell >/dev/null 2>&1; then
-  plasma_eval '
-var url = "'"$URL"'";
-var paths = "'"$WALL_DIRS"'";
+  # método principal: script Plasma (todos los escritorios)
+  plasma_eval "
+var url = \"$URL\";
+var paths = \"$WALL_DIRS\";
 desktops().forEach(function(d){
-  d.wallpaperPlugin = "org.kde.image";
-  d.currentConfigGroup = ["Wallpaper","org.kde.image","General"];
-  d.writeConfig("Image", url);
-  d.writeConfig("SlidePaths", paths);
+  d.wallpaperPlugin = \"org.kde.image\";
+  d.currentConfigGroup = [\"Wallpaper\",\"org.kde.image\",\"General\"];
+  d.writeConfig(\"Image\", url);
+  d.writeConfig(\"SlidePaths\", paths);
 });
-' >/dev/null 2>&1 || plasma-apply-wallpaperimage "$WALL_ABS" >/dev/null 2>&1 || warn "no se pudo aplicar el fondo en Plasma"
+" >/dev/null 2>&1 || true
+  # fallback robusto
+  plasma-apply-wallpaperimage "$WALL_ABS" >/dev/null 2>&1 || true
+  # guardar también en plasmarc para que wallpaper-watch detecte el cambio
+  kwriteconfig6 --file plasmarc --group Wallpapers --key usersWallpapers "$WALL_ABS" >/dev/null 2>&1 || true
 elif command -v hyprctl >/dev/null 2>&1 && pgrep -x Hyprland >/dev/null 2>&1; then
   # best-effort para Hyprland (swww/hyprpaper si existen)
   if command -v swww >/dev/null 2>&1; then
@@ -30,6 +35,10 @@ elif command -v hyprctl >/dev/null 2>&1 && pgrep -x Hyprland >/dev/null 2>&1; th
     hyprctl hyprpaper preload "$WALL_ABS" >/dev/null 2>&1 || true
     hyprctl hyprpaper wallpaper ",$WALL_ABS" >/dev/null 2>&1 || true
   fi
+else
+  # fallback genérico: al menos guardar referencia y aplicar por plasma-apply si existe
+  command -v plasma-apply-wallpaperimage >/dev/null 2>&1 && plasma-apply-wallpaperimage "$WALL_ABS" >/dev/null 2>&1 || true
+  kwriteconfig6 --file plasmarc --group Wallpapers --key usersWallpapers "$WALL_ABS" >/dev/null 2>&1 || true
 fi
 
 # 2) regenerar colores desde el fondo

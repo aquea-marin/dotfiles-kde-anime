@@ -31,12 +31,12 @@ window#waybar {
 #tray,
 #custom-power,
 #custom-reveal {
-  background: alpha(@bg_alpha, 0.86);
+  background: alpha(@bg_alpha, 0.55);
   color: @text_soft;
-  padding: 4px 12px;
+  padding: 3px 10px;
   margin: 4px 2px;
-  border-radius: 18px;
-  border: 1px solid alpha(@lavender, 0.18);
+  border-radius: 16px;
+  border: 1px solid alpha(@lavender, 0.12);
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
@@ -52,8 +52,8 @@ window#waybar {
 #custom-barselect:hover,
 #custom-power:hover,
 #custom-reveal:hover {
-  background: alpha(@surface_alpha, 0.96);
-  border-color: alpha(@lavender, 0.45);
+  background: alpha(@surface_alpha, 0.82);
+  border-color: alpha(@lavender, 0.35);
 }
 
 /* Launcher estilo Hyprland */
