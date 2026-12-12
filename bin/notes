@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# notes — notas rápidas en terminal (markdown local)
+set -Eeuo pipefail
+NOTES_DIR="${NOTES_DIR:-$HOME/Notas}"
+mkdir -p "$NOTES_DIR"
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  new|n)
+    name="${1:-$(date +%Y-%m-%d-%H%M)}"; name="${name%.md}.md"
+    file="$NOTES_DIR/$name"
+    ${EDITOR:-nano} "$file"
+    echo "Nota: $file" ;;
+  ls|list)
+    ls -1t "$NOTES_DIR" | head -n "${1:-20}" ;;
+  cat|show)
+    [ -n "${1:-}" ] || { echo "uso: notes show <archivo>"; exit 1; }
+    cat "$NOTES_DIR/$1" ;;
+  grep|find)
+    [ -n "${1:-}" ] || { echo "uso: notes grep <texto>"; exit 1; }
+    grep -RIn --color=auto "$1" "$NOTES_DIR" | head -n 30 ;;
+  path) echo "$NOTES_DIR" ;;
+  help|*)
+    cat <<EOF
+Uso: notes <comando>
+  new [nombre]   crear/editar nota (markdown)
+  ls [n]         listar notas recientes
+  show <archivo> ver nota
+  grep <texto>   buscar en notas
+  path           mostrar carpeta de notas
+EOF
+    ;;
+esac
