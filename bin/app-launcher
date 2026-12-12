@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# app-launcher — buscador de apps (fuzzel) con config bonita. 
+# Si se llama como --kitty usa modo kitty+fzf con fondo difuminado.
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+MODE="${1:-fuzzel}"
+
+blur_bg() {
+  local src="${1:-}" out="$STATE_DIR/launcher-bg-blur.jpg"
+  mkdir -p "$STATE_DIR"
+  [[ -f "$src" ]] || return 1
+  # reusar si ya existe y es reciente
+  if [[ -f "$out" && "$out" -nt "$src" ]]; then echo "$out"; return 0; fi
+  if command -v ffmpeg >/dev/null 2>&1; then
+    ffmpeg -y -loglevel error -i "$src" -vf "scale=1280:-2,gblur=sigma=18:steps=2,eq=brightness=-0.25:saturation=0.9" -frames:v 1 "$out" && { echo "$out"; return 0; }
+  elif command -v convert >/dev/null 2>&1; then
+    convert "$src" -resize 1280x -blur 0x18 -brightness-contrast -20x0 "$out" && { echo "$out"; return 0; }
+  fi
+  return 1
+}
+
+pick_wall() {
+  local w=""
+  w="$(kreadconfig6 --file plasmarc --group Wallpapers --key usersWallpapers 2>/dev/null | tr ',' '\n' | head -n1 | sed 's|^file://||')"
+  if [[ -n "$w" && -f "$w" ]]; then echo "$w"; return 0; fi
+  find "$HOME/Imágenes/Wallpapers" "$REPO_DIR/wallpapers" -maxdepth 3 -type f \( -iname '*.jpg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | head -n1
+}
+
+if [[ "$MODE" == "--kitty" ]]; then
+  wall="$(pick_wall || true)"
+  bg=""
+  [[ -n "${wall:-}" ]] && bg="$(blur_bg "$wall" || true)"
+  export FZF_DEFAULT_OPTS="--reverse --border=rounded --prompt='  Buscar app > ' --height=100% --info=inline --color='bg+:#3b2f4a,fg+:#f5e6ff,prompt:#f5c2e7,pointer:#f5c2e7,hl:#89dceb'"
+  # build app list via desktop files
+  tmp="$(mktemp)"
+  trap 'rm -f "$tmp"' EXIT
+  find /usr/share/applications ~/.local/share/applications -maxdepth 2 -name '*.desktop' 2>/dev/null | while read -r d; do
+    name=$(grep -m1 '^Name=' "$d" | cut -d= -f2-)
+    execmd=$(grep -m1 '^Exec=' "$d" | cut -d= -f2- | sed 's/ %[fFuUdDnNickvm]//g')
+    nodisplay=$(grep -m1 '^NoDisplay=' "$d" | cut -d= -f2-)
+    [[ -n "$name" && -n "$execmd" && "${nodisplay,,}" != "true" ]] && printf '%s\t%s\n' "$name" "$execmd"
+  done | sort -u > "$tmp"
+  if [[ -n "$bg" && -f "$bg" ]]; then
+    sel=$(cut -f1 "$tmp" | kitty --class app-launcher-overlay -o background_image="$bg" -o background_image_layout=cscaled -o background_tint=0.78 -o background_opacity=1.0 -o window_padding_width=30 -o font_size=13 -o confirm_os_window_close=0 --title "Buscar apps" fzf --header="Apps (Enter=abrir, Esc=salir)") || exit 0
+  else
+    sel=$(cut -f1 "$tmp" | kitty --class app-launcher-overlay -o background_opacity=0.92 -o window_padding_width=30 -o font_size=13 -o confirm_os_window_close=0 --title "Buscar apps" fzf --header="Apps (Enter=abrir, Esc=salir)") || exit 0
+  fi
+  [[ -n "${sel:-}" ]] || exit 0
+  cmd=$(awk -F'\t' -v n="$sel" '$1==n{print $2; exit}' "$tmp")
+  [[ -n "$cmd" ]] && nohup bash -lc "$cmd" >/dev/null 2>&1 & disown || true
+  exit 0
+fi
+
+# default: fuzzel
+exec fuzzel

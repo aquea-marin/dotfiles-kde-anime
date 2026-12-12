@@ -8,3 +8,6 @@ __pycache__/
 *.part
 .DS_Store
 *.bak
+
+# wallpapers personales (316 MB, mp4 > 100 MB: no subir)
+wallpapers/personales/

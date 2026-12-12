@@ -11,22 +11,33 @@ URL="file://$WALL_ABS"
 
 # 1) aplicar el fondo en todos los escritorios (Plasma). En Hyprland no forzamos.
 WALL_DIRS="$HOME/Imágenes/Wallpapers/;$HOME/Imágenes/Fondos de escritorio/;$REPO_DIR/wallpapers/"
-if pgrep -x plasmashell >/dev/null 2>&1; then
-  # método principal: script Plasma (todos los escritorios)
-  plasma_eval "
-var url = \"$URL\";
-var paths = \"$WALL_DIRS\";
-desktops().forEach(function(d){
-  d.wallpaperPlugin = \"org.kde.image\";
-  d.currentConfigGroup = [\"Wallpaper\",\"org.kde.image\",\"General\"];
-  d.writeConfig(\"Image\", url);
-  d.writeConfig(\"SlidePaths\", paths);
-});
-" >/dev/null 2>&1 || true
-  # fallback robusto
-  plasma-apply-wallpaperimage "$WALL_ABS" >/dev/null 2>&1 || true
-  # guardar también en plasmarc para que wallpaper-watch detecte el cambio
+apply_plasma_wall() {
+  local ok=0
+  # método A: plasma-apply-wallpaperimage (más fiable en Plasma 6)
+  if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+    plasma-apply-wallpaperimage "$WALL_ABS" >/dev/null 2>&1 && ok=1 || true
+  fi
+  # método B: script Plasma por DBus (todos los escritorios/pantallas)
+  if command -v qdbus6 >/dev/null 2>&1; then
+    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
+var url = '$URL';
+var paths = '$WALL_DIRS';
+var ds = desktops();
+for (var i=0; i<ds.length; i++) {
+  var d = ds[i];
+  d.wallpaperPlugin = 'org.kde.image';
+  d.currentConfigGroup = ['Wallpaper','org.kde.image','General'];
+  d.writeConfig('Image', url);
+  d.writeConfig('SlidePaths', paths);
+}" >/dev/null 2>&1 && ok=1 || true
+  fi
+  # guardar referencia para watchers/cycle
   kwriteconfig6 --file plasmarc --group Wallpapers --key usersWallpapers "$WALL_ABS" >/dev/null 2>&1 || true
+  return 0
+}
+
+if pgrep -x plasmashell >/dev/null 2>&1; then
+  apply_plasma_wall
 elif command -v hyprctl >/dev/null 2>&1 && pgrep -x Hyprland >/dev/null 2>&1; then
   # best-effort para Hyprland (swww/hyprpaper si existen)
   if command -v swww >/dev/null 2>&1; then
@@ -36,9 +47,8 @@ elif command -v hyprctl >/dev/null 2>&1 && pgrep -x Hyprland >/dev/null 2>&1; th
     hyprctl hyprpaper wallpaper ",$WALL_ABS" >/dev/null 2>&1 || true
   fi
 else
-  # fallback genérico: al menos guardar referencia y aplicar por plasma-apply si existe
-  command -v plasma-apply-wallpaperimage >/dev/null 2>&1 && plasma-apply-wallpaperimage "$WALL_ABS" >/dev/null 2>&1 || true
-  kwriteconfig6 --file plasmarc --group Wallpapers --key usersWallpapers "$WALL_ABS" >/dev/null 2>&1 || true
+  # fallback genérico
+  apply_plasma_wall
 fi
 
 # 2) regenerar colores desde el fondo

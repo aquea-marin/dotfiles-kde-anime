@@ -299,42 +299,43 @@ def fuzzel_colors(c):
     def hx(h): return h.lstrip('#').lower()
     ini = f"""# KawaiiPastel — fuzzel (generado por matugen) — no editar
 [main]
-font=JetBrainsMono Nerd Font:size=13
-prompt=> 
-placeholder=Buscar app...
+font=JetBrainsMono Nerd Font:size=14
+prompt=  
+placeholder=Buscar apps...
 icon-theme=Papirus-Dark
 icons-enabled=yes
 fields=name,generic,comment,categories,filename,keywords
 terminal=kitty -e
-lines=10
-width=44
-horizontal-pad=28
-vertical-pad=20
-inner-pad=12
+lines=14
+width=62
+horizontal-pad=36
+vertical-pad=28
+inner-pad=16
 image-size-ratio=0.5
-line-height=26
+line-height=30
 letter-spacing=0
 layer=overlay
 exit-on-keyboard-focus-loss=yes
 match-mode=fzf
 show-actions=yes
+anchor=center
 
 [colors]
-background={hx(bg)}ec
+background={hx(bg)}cc
 text={hx(text)}ff
 prompt={hx(prim)}ff
 placeholder={hx(sub)}cc
 input={hx(text)}ff
 match={hx(pc)}ff
-selection={hx(sv)}f2
+selection={hx(prim)}33
 selection-text={hx(text)}ff
 selection-match={hx(prim)}ff
 counter={hx(sub)}cc
-border={hx(prim)}d9
+border={hx(prim)}aa
 
 [border]
 width=2
-radius=20
+radius=24
 """
     write(f"{HOME}/.config/fuzzel/fuzzel.ini", ini)
 

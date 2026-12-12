@@ -26,7 +26,7 @@ backup SHA256 y desinstalación completa.
 
 | Café | Cozy | Kawaii |
 |---|---|---|
-| ![cafe](wallpapers/cafes/cafes-01.jpg) | ![cozy](wallpapers/cozy/cozy-01.jpg) | ![kawaii](wallpapers/kawaii/kawaii-01.jpg) |
+| ![cafe](wallpapers/cafes/cafe-couch.jpg) | ![cozy](wallpapers/cozy/cozy-night-train-cat.jpg) | ![kawaii](wallpapers/kawaii/kawaii-01.png) |
 
 ## Qué incluye
 
