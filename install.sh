@@ -53,14 +53,34 @@ pkg_install() {
   (( NO_PKGS )) && { warn "paquetes omitidos (--no-packages)"; return 0; }
   local pkgs=(waybar inotify-tools kvantum kvantum-theme-cherry-git
               kwin-effect-rounded-corners kwin-effects-kinetic
-              fuzzel matugen ffmpeg playerctl fastfetch)
-  log "instalando paquetes: ${pkgs[*]}"
-  if ! sudo -n true 2>/dev/null; then
-    warn "se necesita sudo (contraseña). Ejecuta tú:"
-    printf '  yay -S --needed %s\n' "${pkgs[*]}"
+              fuzzel matugen ffmpeg playerctl fastfetch jq kdotool)
+  local missing=()
+  for p in "${pkgs[@]}"; do
+    pacman -Qi "$p" >/dev/null 2>&1 || missing+=("$p")
+  done
+  # también checar binarios clave
+  for b in waybar fuzzel kitty matugen jq; do
+    command -v "$b" >/dev/null 2>&1 || true
+  done
+  if [ ${#missing[@]} -eq 0 ]; then
+    ok "Paquetes ya instalados."
     return 0
   fi
-  yay -S --needed --noconfirm "${pkgs[@]}" || warn "algún paquete AUR falló"
+  warn "Te faltan ${#missing[@]} cosas: ${missing[*]}"
+  read -rp "Te faltó ${missing[*]}. ¿Te las instalo? [Y/n]: " ans
+  ans=${ans:-Y}
+  case "$ans" in
+    y|Y|s|S|si|SI)
+      if command -v yay >/dev/null 2>&1; then
+        yay -S --needed --noconfirm "${missing[@]}" || warn "algún paquete falló (instala manualmente)"
+      elif command -v paru >/dev/null 2>&1; then
+        paru -S --needed --noconfirm "${missing[@]}" || warn "algún paquete falló"
+      else
+        warn "No hay yay/paru. Instala manualmente: ${missing[*]}"
+      fi
+      ;;
+    *) warn "Ok, no instalo nada. Puedes ejecutar luego: yay -S --needed ${missing[*]}" ;;
+  esac
 }
 
 main() {

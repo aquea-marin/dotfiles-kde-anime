@@ -4,6 +4,15 @@
 > Estos dotfiles **no están terminados**. Pueden cambiar, romper cosas o requerir ajustes manuales.  
 > Úsalos bajo tu propio riesgo. Haz backup antes (el instalador crea backup SHA256, pero igual: revisa).
 
+## Instalar (clonar y listo)
+```bash
+git clone https://github.com/aquea-marin/dotfiles-kde-anime.git ~/Documentos/dotfiles-kde-anime
+cd ~/Documentos/dotfiles-kde-anime
+./install.sh
+```
+Requisitos básicos: Arch/KDE Plasma Wayland, `git`, `bash`.  
+Si falta algo, el instalador te avisa: `Te faltó X cosas. ¿Te las instalo? [Y/n]`
+
 Rice anime pastel para **KDE Plasma 6.8 en Wayland**, con guardas de seguridad,
 backup SHA256 y desinstalación completa.
 
