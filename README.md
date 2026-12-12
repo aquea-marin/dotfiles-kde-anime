@@ -22,10 +22,6 @@ backup SHA256 y desinstalación completa.
 
 ![Resultado dotfiles](assets/screenshots/resultado-dotfiles.png)
 
-| Escritorio (Waybar + wallpaper) | Terminal kitty (fastfetch kawaii) |
-|---|---|
-| ![Desktop](assets/screenshots/desktop-plasma.png) | ![Kitty](assets/screenshots/kitty-dotfiles.gif) |
-
 **Wallpapers incluidos (anime cozy/kawaii/cafés):**
 
 | Café | Cozy | Kawaii |
