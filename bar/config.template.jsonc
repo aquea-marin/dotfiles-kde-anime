@@ -158,8 +158,8 @@
   },
 
   "clock": {
-    "format": "󰥔  {:%H:%M}",
-    "format-alt": "󰃭  {:%a %d %b}",
+    "format": "{:%H:%M}",
+    "format-alt": "{:%a %d %b}",
     "tooltip-format": "<span size='larger' color='#f5c2e7'><b>  {:%A %d de %B}  </b></span>\n\n<tt><small>{calendar}</small></tt>",
     "calendar": {
       "mode": "month",

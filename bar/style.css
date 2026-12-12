@@ -110,6 +110,21 @@ window#waybar {
 #custom-wallpaper { color: @peach; }
 #custom-barselect { color: @aqua; }
 
+/* Reloj estilo Roku: limpio, grande, minimal */
+#clock {
+  color: @text_soft;
+  background: alpha(@bg_alpha, 0.72);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 4px 16px;
+  border: 1px solid alpha(@lavender, 0.22);
+}
+#clock:hover {
+  background: alpha(@surface_alpha, 0.92);
+  color: @pink;
+}
+
 /* saludo + ayuda IA (rellena el hueco y da bienvenida) */
 #custom-greeting {
   color: @text_soft;
