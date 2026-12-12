@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# sys-profile — cambia perfil de rendimiento (balanced/performance/gaming)
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+mode="${1:-}"
+if [[ -z "$mode" ]]; then
+  cat <<EOF
+Uso: sys-profile <balanced|performance|gaming>
+  balanced    - perfil ahorro/balanceado
+  performance - máximo rendimiento (power-profiles)
+  gaming      - performance + gamemode listo + recordatorio de compositor
+EOF
+  exit 0
+fi
+case "$mode" in
+  balanced)
+    powerprofilesctl set balanced 2>/dev/null || true
+    ok "Perfil: balanced" ;;
+  performance)
+    powerprofilesctl set performance 2>/dev/null || true
+    ok "Perfil: performance" ;;
+  gaming)
+    powerprofilesctl set performance 2>/dev/null || true
+    systemctl --user start gamemoded 2>/dev/null || true
+    ok "Perfil: gaming (performance + gamemoded activo)"
+    warn "Tip: en KDE puedes desactivar efectos de compositor para más FPS (Alt+Shift+F12)." ;;
+  *) die "modo inválido: $mode" ;;
+esac

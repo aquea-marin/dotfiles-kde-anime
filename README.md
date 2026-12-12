@@ -116,3 +116,12 @@ Cada ejecución crea `backup/<timestamp>/` con copia + `manifest.sha256`.
 
 MIT para scripts y paleta base; assets de terceros atribuidos en
 `ATTRIBUTIONS.md` (Catppuccin MIT, wallpapers GPL-3.0 / CC).
+
+## Extras (más allá de "solo dotfiles")
+
+- `bin/health-check` — diagnóstico rápido del sistema + componentes del rice.
+- `bin/sys-profile <balanced|performance|gaming>` — cambia perfil de energía (usa power-profiles/gamemode).
+- `bin/apply-keybinds` — atajos de teclado mínimos (Meta=tecla Windows).
+- `bin/quick-help` / `bin/ai-help` — ayuda rápida.
+
+> Meta = tecla Windows.

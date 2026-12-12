@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# health-check — resumen rápido del sistema (útil post-instalación / diagnóstico)
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+step "KawaiiPastel / System health"
+echo "Host: $(hostnamectl --static 2>/dev/null || hostname)"
+echo "OS:   $(grep PRETTY_NAME /etc/os-release 2>/dev/null | cut -d= -f2- | tr -d '"')"
+echo "Kernel: $(uname -r)"
+echo "Session: ${XDG_SESSION_TYPE:-?}  Desktop: ${XDG_CURRENT_DESKTOP:-?}"
+echo
+step "Recursos"
+free -h | awk 'NR==1||NR==2{print}'
+echo "Swap:"; swapon --show 2>/dev/null || echo "  (sin swap)"
+echo "CPU gov: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo n/a)"
+echo "Power profile: $(powerprofilesctl get 2>/dev/null || echo n/a)"
+echo
+step "Componentes dotfiles"
+for c in waybar fuzzel kitty matugen fastfetch jq kdotool; do
+  if command -v "$c" >/dev/null 2>&1; then printf '  [ok] %s\n' "$c"; else printf '  [--] %s\n' "$c"; fi
+done
+echo "  bar-select: $(pgrep -af bar-select >/dev/null && echo running || echo off)"
+echo "  waybar:     $(pgrep -x waybar >/dev/null && echo running || echo off)"
+echo "  wallpaper-watch: $(pgrep -af wallpaper-watch >/dev/null && echo running || echo off)"
+echo
+step "Repos (estado git rápido)"
+for d in "$REPO_DIR" "$HOME/prog/aqua-campanis" "$HOME/prog/zombie-chapuza"; do
+  [ -d "$d/.git" ] || continue
+  printf '  %s: %s\n' "$(basename "$d")" "$(git -C "$d" status -sb 2>/dev/null | head -1)"
+done
+ok "Health check listo"
