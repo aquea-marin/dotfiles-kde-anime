@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# pomodoro — temporizador foco/descanso simple (terminal + notify-send)
+set -Eeuo pipefail
+FOCUS_MIN="${1:-25}"
+BREAK_MIN="${2:-5}"
+ROUNDS="${3:-4}"
+notify() { command -v notify-send >/dev/null 2>&1 && notify-send -a "Pomodoro" "$1" "$2" || true; }
+countdown() {
+  local label="$1" mins="$2" secs=$((mins*60))
+  while [ $secs -gt 0 ]; do
+    printf "\r%s %02d:%02d " "$label" $((secs/60)) $((secs%60))
+    sleep 1
+    secs=$((secs-1))
+  done
+  printf "\r%s 00:00 \n" "$label"
+}
+echo "Pomodoro: ${FOCUS_MIN}m foco / ${BREAK_MIN}m descanso x${ROUNDS}"
+for ((i=1;i<=ROUNDS;i++)); do
+  echo "== Ronda $i/$ROUNDS =="
+  notify "Pomodoro" "Ronda $i/$ROUNDS: enfoque ${FOCUS_MIN} min"
+  countdown "FOCO   " "$FOCUS_MIN"
+  command -v paplay >/dev/null 2>&1 && paplay /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null || true
+  notify "Descanso" "Tómate ${BREAK_MIN} min"
+  countdown "DESCANSO" "$BREAK_MIN"
+  command -v paplay >/dev/null 2>&1 && paplay /usr/share/sounds/freedesktop/stereo/message.oga 2>/dev/null || true
+done
+notify "Pomodoro" "Sesión completada 🎉"
+echo "Sesión completada."
