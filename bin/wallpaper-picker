@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# wallpaper-picker — gestor de wallpapers (estáticos / videos) estilo niri (TUI en kitty)
+# wallpaper-picker — gestor de wallpapers (estaticos / videos) estilo niri (TUI)
 set -Eeuo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 
@@ -18,62 +18,70 @@ collect_video() {
 }
 
 pick_with_fzf() {
-  local prompt="$1"; shift
-  local list="$1"
+  local prompt="$1"
   if ! command -v fzf >/dev/null 2>&1; then
-    warn "fzf no está instalado. Instálalo: sudo pacman -S --needed fzf"
+    echo "fzf no instalado. Instala: sudo pacman -S --needed fzf" >&2
+    echo "Presiona Enter para salir..." >&2; read -r _ || true
     return 1
   fi
   local preview_cmd='echo {}'
   if command -v chafa >/dev/null 2>&1; then
-    preview_cmd='chafa --size=40x20 --animate=off "{}" 2>/dev/null || echo {}'
-  elif command -v file >/dev/null 2>&1; then
-    preview_cmd='file "{}"; echo; echo "{}"'
+    preview_cmd='chafa --size=40x20 --animate=off "{}" 2>/dev/null || ls -lh "{}"'
+  else
+    preview_cmd='ls -lh "{}" 2>/dev/null; echo; echo "{}"'
   fi
-  printf '%s\n' "$list" | fzf --prompt="$prompt > " --height=100% --reverse --border=rounded \
+  # lee lista desde stdin
+  fzf --prompt="$prompt > " --height=100% --reverse --border=rounded \
     --preview="$preview_cmd" --preview-window='right:45%:wrap' \
     --header='Enter=aplicar | Esc=salir' --ansi
 }
 
 apply_static() {
-  local choice
-  choice="$(collect_static | pick_with_fzf "Wallpaper" "")" || return 0
+  local list choice
+  list="$(collect_static)"
+  if [[ -z "$list" ]]; then
+    echo "No encontré wallpapers en: ${DIRS[*]}"; echo "Enter para salir..."; read -r _ || true; return 0
+  fi
+  choice="$(printf '%s\n' "$list" | pick_with_fzf "Wallpaper")" || return 0
   [[ -n "$choice" && -f "$choice" ]] || return 0
   "$REPO_DIR/bin/set-wallpaper" "$choice"
+  echo "Listo. (cerrando en 1s)"; sleep 1
 }
 
 apply_video() {
-  local choice
-  choice="$(collect_video | pick_with_fzf "Video wallpaper" "")" || return 0
+  local list choice
+  list="$(collect_video)"
+  if [[ -z "$list" ]]; then
+    echo "No encontré videos en: ${DIRS[*]}"; echo "Enter para salir..."; read -r _ || true; return 0
+  fi
+  choice="$(printf '%s\n' "$list" | pick_with_fzf "Video wallpaper")" || return 0
   [[ -n "$choice" && -f "$choice" ]] || return 0
   # KDE no tiene soporte nativo simple de video wallpaper; best-effort:
   if command -v mpvpaper >/dev/null 2>&1; then
     pkill -x mpvpaper 2>/dev/null || true
     nohup mpvpaper -o "loop-file=inf no-audio --panscan=1.0" '*' "$choice" >/tmp/mpvpaper.log 2>&1 & disown || true
-    ok "Video wallpaper aplicado (mpvpaper): $(basename "$choice")"
+    echo "Video wallpaper aplicado (mpvpaper): $(basename "$choice")"
   elif command -v mpv >/dev/null 2>&1; then
-    warn "mpvpaper no instalado. Para video wallpaper en Wayland instala: sudo pacman -S --needed mpvpaper"
-    warn "Abriendo preview del video (no como fondo)."
+    echo "mpvpaper no instalado. Para video wallpaper en Wayland instala: sudo pacman -S --needed mpvpaper"
+    echo "Abriendo preview del video..."
     nohup mpv --loop-file=inf --mute=yes "$choice" >/tmp/mpv-wall.log 2>&1 & disown || true
   else
-    die "No hay mpv/mpvpaper para reproducir video wallpaper"
+    echo "No hay mpv/mpvpaper. Instala: sudo pacman -S --needed mpvpaper mpv"; read -r _ || true
   fi
+  sleep 1
 }
 
 show_menu() {
   local sel
   if command -v fzf >/dev/null 2>&1; then
-    sel="$(printf "🖼  Wallpapers estaticos\n🎬 Videos (animados)\n🔀 Aleatorio (estatico)\n" | fzf --prompt="Fondos > " --height=100% --reverse --border=rounded --header='Gestor de wallpapers (estilo niri)')" || exit 0
+    sel="$(printf "🖼  Wallpapers estaticos\n🎬 Videos (animados)\n🔀 Aleatorio (estatico)\n❌ Salir\n" | fzf --prompt="Fondos > " --height=100% --reverse --border=rounded --header='Gestor de wallpapers')" || exit 0
   else
-    echo "1) Wallpapers estaticos"
-    echo "2) Videos (animados)"
-    echo "3) Aleatorio"
-    read -rp "> " sel
+    echo "1) Wallpapers estaticos"; echo "2) Videos (animados)"; echo "3) Aleatorio"; read -rp "> " sel
   fi
   case "$sel" in
     *estaticos*|*estáticos*|1) apply_static ;;
     *Video*|*video*|2) apply_video ;;
-    *Aleatorio*|*aleatorio*|3) "$REPO_DIR/bin/cycle-wallpaper" ;;
+    *Aleatorio*|*aleatorio*|3) "$REPO_DIR/bin/cycle-wallpaper"; echo "Aplicado."; sleep 1 ;;
     *) exit 0 ;;
   esac
 }

@@ -58,9 +58,9 @@
 
   "custom/launcher": {
     "format": "󰣇  apps",
-    "tooltip-format": "Buscador de apps (click) | click der: modo kitty con fondo difuminado",
-    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bin/app-launcher",
-    "on-click-right": "kitty --class kawaii-launcher -e $HOME/Documentos/dotfiles-kde-anime/bin/app-launcher --kitty"
+    "tooltip-format": "Buscador de apps (click: launcher con fondo anime difuminado) | click der: fuzzel",
+    "on-click": "kitty --class kawaii-launcher -e $HOME/Documentos/dotfiles-kde-anime/bin/app-launcher --kitty",
+    "on-click-right": "$HOME/Documentos/dotfiles-kde-anime/bin/app-launcher"
   },
 
   "custom/ws1": {
