@@ -8,19 +8,42 @@ CHOICE_FILE="$STATE_DIR/bar-choice"
 POS_FILE="$STATE_DIR/bar-position"
 
 panel_mode() { # autohide|none|dodgewindows
-  plasma_eval "panels().forEach(function(p){p.hiding='$1';p.floating=true;p.opacity='translucent';});" \
-    >/dev/null 2>&1 || true
+  # Plasma 6: evaluateScript puede no estar disponible; best-effort
+  local js="var ps=panels(); for(var i=0;i<ps.length;i++){var p=ps[i]; p.hiding='$1'; p.floating=true; p.opacity='translucent';}"
+  qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" >/dev/null 2>&1 \
+    || qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" >/dev/null 2>&1 \
+    || gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript "$js" >/dev/null 2>&1 \
+    || true
 }
 
 panel_persist() { # 1=autohide 0=visible
-  local pid
-  pid="$(awk '
-    /^\[Containments\]\[[0-9]+\]$/ { id=$0; gsub(/[^0-9]/,"",id) }
-    /^formfactor=2$/ { print id; exit }
-  ' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null || true)"
-  pid="${pid:-2}"
-  kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
-    --group Containments --group "$pid" --group General --key panelVisibility "$1" || true
+  local conf="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+  local shellrc="$HOME/.config/plasmashellrc"
+  local ids=""
+  if [[ -f "$conf" ]]; then
+    ids="$(awk '
+      /^\[Containments\]\[[0-9]+\]$/ { id=$0; gsub(/[^0-9]/,"",id) }
+      /^formfactor=[23]$/ { print id }
+    ' "$conf" 2>/dev/null | sort -u)"
+  fi
+  [[ -n "$ids" ]] || ids="2"
+  while IFS= read -r pid; do
+    [[ -n "$pid" ]] || continue
+    kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc \
+      --group Containments --group "$pid" --group General --key panelVisibility "$1" >/dev/null 2>&1 || true
+    kwriteconfig6 --file plasmashellrc \
+      --group "PlasmaViews" --group "Panel $pid" --key panelVisibility "$1" >/dev/null 2>&1 || true
+    kwriteconfig6 --file plasmashellrc \
+      --group "PlasmaViews" --group "Panel $pid" --key floating "1" >/dev/null 2>&1 || true
+  done <<< "$ids"
+}
+
+panel_ensure_visible() {
+  # si el panel debe verse (modo 2/3) pero plasmashell no está o está raro, reiniciarlo suave
+  if ! pgrep -x plasmashell >/dev/null 2>&1; then
+    (plasmashell >/dev/null 2>&1 & disown) || true
+    sleep 2
+  fi
 }
 
 start_waybar() {
@@ -45,13 +68,13 @@ apply() {
       fi
       panel_mode autohide; panel_persist 1; MSG="Waybar activa (panel oculto)"
       ;;
-    2) stop_waybar;  panel_mode none;     panel_persist 0; MSG="Panel Plasma visible (sin waybar)" ;;
+    2) stop_waybar;  panel_mode none; panel_persist 0; panel_ensure_visible; MSG="Panel Plasma visible (sin waybar)" ;;
     3)
       if ! start_waybar; then
         warn "No se ocultó el panel Plasma porque waybar no está disponible"
         return 1
       fi
-      panel_mode none; panel_persist 0; MSG="Ambas activas (waybar + panel)"
+      panel_mode none; panel_persist 0; panel_ensure_visible; MSG="Ambas activas (waybar + panel)"
       ;;
     *) return 1 ;;
   esac

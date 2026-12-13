@@ -1,88 +1,116 @@
 #!/usr/bin/env bash
-# app-launcher — buscador de apps. 
-# default: fuzzel (alargado). --kitty: kitty+fzf con fondo anime difuminado.
+# app-launcher — buscador de apps.
+#   (sin args)  -> fuzzel (alargado, con los colores del tema)
+#   --kitty     -> ventana kitty alargada con fondo anime difuminado + fzf
+#   --kitty-ui  -> uso interno: la parte que corre dentro de kitty
 set -Eeuo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 
 MODE="${1:-fuzzel}"
+SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
+LIST="$STATE_DIR/apps.tsv"
 
+# Elige cualquier imagen anime de la colección del usuario/repo.
 pick_anime_wall() {
-  local w=""
-  # preferir wallpapers anime de la colección del usuario/repo
-  mapfile -t imgs < <(find "$HOME/Imágenes/Wallpapers" "$REPO_DIR/wallpapers" -maxdepth 4 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort -u)
+  local -a imgs=()
+  mapfile -t imgs < <(find "$HOME/Imágenes/Wallpapers" "$REPO_DIR/wallpapers" \
+      -maxdepth 4 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+      2>/dev/null | sort -u)
   if (( ${#imgs[@]} > 0 )); then
-    w="${imgs[RANDOM % ${#imgs[@]}]}"
-    echo "$w"; return 0
+    printf '%s\n' "${imgs[RANDOM % ${#imgs[@]}]}"
+    return 0
   fi
-  # fallback: wallpaper actual
-  w="$(kreadconfig6 --file plasmarc --group Wallpapers --key usersWallpapers 2>/dev/null | tr ',' '\n' | head -n1 | sed 's|^file://||')"
-  [[ -n "$w" && -f "$w" ]] && { echo "$w"; return 0; }
+  local w
+  w="$(kreadconfig6 --file plasmarc --group Wallpapers --key usersWallpapers 2>/dev/null \
+        | tr ',' '\n' | head -n1 | sed 's|^file://||')"
+  [[ -n "$w" && -f "$w" ]] && { printf '%s\n' "$w"; return 0; }
   return 1
 }
 
+# Fondo difuminado/oscurecido para que el texto se lea.
 blur_bg() {
   local src="${1:-}" out="$STATE_DIR/launcher-bg-blur.jpg"
   mkdir -p "$STATE_DIR"
   [[ -f "$src" ]] || return 1
-  # regenerar (queremos variedad anime)
-  if command -v ffmpeg >/dev/null 2>&1; then
-    ffmpeg -y -loglevel error -i "$src" -vf "scale=1280:-2,gblur=sigma=14:steps=2,eq=brightness=-0.35:saturation=0.85,colorbalance=bs=0.1:bm=0.05" -frames:v 1 "$out" >/dev/null 2>&1 && { echo "$out"; return 0; }
-  elif command -v magick >/dev/null 2>&1; then
-    magick "$src" -resize 1280x -blur 0x10 -brightness-contrast -20x0 "$out" && { echo "$out"; return 0; }
-  elif command -v convert >/dev/null 2>&1; then
-    convert "$src" -resize 1280x -blur 0x10 -brightness-contrast -20x0 "$out" && { echo "$out"; return 0; }
+  if have ffmpeg; then
+    ffmpeg -y -loglevel error -i "$src" \
+      -vf "scale=1280:-2,gblur=sigma=16:steps=2,eq=brightness=-0.38:saturation=0.85" \
+      -frames:v 1 "$out" >/dev/null 2>&1 && { printf '%s\n' "$out"; return 0; }
+  elif have magick; then
+    magick "$src" -resize 1280x -blur 0x10 -brightness-contrast -22x0 "$out" \
+      && { printf '%s\n' "$out"; return 0; }
+  elif have convert; then
+    convert "$src" -resize 1280x -blur 0x10 -brightness-contrast -22x0 "$out" \
+      && { printf '%s\n' "$out"; return 0; }
   fi
-  # si no hay herramienta de blur, usar la imagen original
-  echo "$src"
+  printf '%s\n' "$src"
 }
 
-if [[ "$MODE" == "--kitty" ]]; then
-  wall="$(pick_anime_wall || true)"
-  bg=""
-  [[ -n "${wall:-}" ]] && bg="$(blur_bg "$wall" || true)"
+build_apps() {
+  mkdir -p "$STATE_DIR"
+  local d name execmd nodisplay
+  : > "$LIST"
+  while IFS= read -r d; do
+    name="$(grep -m1 '^Name=' "$d" 2>/dev/null | cut -d= -f2- || true)"
+    execmd="$(grep -m1 '^Exec=' "$d" 2>/dev/null | cut -d= -f2- | sed 's/ %[fFuUdDnNickvm]//g' || true)"
+    nodisplay="$(grep -m1 '^NoDisplay=' "$d" 2>/dev/null | cut -d= -f2- || true)"
+    [[ -n "$name" && -n "$execmd" && "${nodisplay,,}" != "true" ]] || continue
+    printf '%s\t%s\n' "$name" "$execmd" >> "$LIST"
+  done < <(find /usr/share/applications "$HOME/.local/share/applications" \
+             -maxdepth 2 -name '*.desktop' 2>/dev/null | sort -u)
+  sort -u "$LIST" -o "$LIST" 2>/dev/null || true
+}
 
-  export FZF_DEFAULT_OPTS="--reverse --border=rounded --prompt='  Buscar app > ' --height=100% --info=inline --color='bg+:#3b2f4a80,fg+:#f5e6ff,prompt:#f5c2e7,pointer:#f5c2e7,hl:#89dceb,bg:-1,gutter:-1'"
-  tmp="$(mktemp)"
-  trap 'rm -f "$tmp"' EXIT
-  find /usr/share/applications ~/.local/share/applications -maxdepth 2 -name '*.desktop' 2>/dev/null | while read -r d; do
-    name=$(grep -m1 '^Name=' "$d" | cut -d= -f2-)
-    execmd=$(grep -m1 '^Exec=' "$d" | cut -d= -f2- | sed 's/ %[fFuUdDnNickvm]//g')
-    nodisplay=$(grep -m1 '^NoDisplay=' "$d" | cut -d= -f2-)
-    [[ -n "$name" && -n "$execmd" && "${nodisplay,,}" != "true" ]] && printf '%s\t%s\n' "$name" "$execmd"
-  done | sort -u > "$tmp"
+case "$MODE" in
+  --kitty)
+    have kitty || { warn "kitty no está instalado"; exit 1; }
+    have fzf   || { warn "fzf no está instalado (sudo pacman -S --needed fzf)"; exit 1; }
+    build_apps
+    bg=""
+    wall="$(pick_anime_wall || true)"
+    [[ -n "${wall:-}" ]] && bg="$(blur_bg "$wall" || true)"
 
-  sel=""
-  if [[ -n "$bg" && -f "$bg" ]]; then
-    sel=$(cut -f1 "$tmp" | kitty --class kawaii-launcher \
-      -o background_image="$bg" \
-      -o background_image_layout=cscaled \
-      -o background_tint=0.75 \
-      -o background_opacity=1.0 \
-      -o window_padding_width=28 \
-      -o font_size=13 \
-      -o initial_window_width=110c \
-      -o initial_window_height=26c \
-      -o remember_window_size=no \
-      -o confirm_os_window_close=0 \
-      --title "Buscar apps" \
-      fzf --header="Apps (Enter=abrir, Esc=salir)" --prompt="  Buscar app > ") || exit 0
-  else
-    sel=$(cut -f1 "$tmp" | kitty --class kawaii-launcher \
-      -o background_opacity=0.92 \
-      -o window_padding_width=28 \
-      -o font_size=13 \
-      -o initial_window_width=110c \
-      -o initial_window_height=26c \
-      -o remember_window_size=no \
-      -o confirm_os_window_close=0 \
-      --title "Buscar apps" \
-      fzf --header="Apps (Enter=abrir, Esc=salir)" --prompt="  Buscar app > ") || exit 0
-  fi
-  [[ -n "${sel:-}" ]] || exit 0
-  cmd=$(awk -F'\t' -v n="$sel" '$1==n{print $2; exit}' "$tmp")
-  [[ -n "$cmd" ]] && nohup bash -lc "$cmd" >/dev/null 2>&1 & disown || true
-  exit 0
-fi
+    args=(
+      --class kawaii-launcher
+      --title "Buscar apps"
+      -o remember_window_size=no
+      -o initial_window_width=110c
+      -o initial_window_height=30c
+      -o window_padding_width=26
+      -o font_size=13
+      -o confirm_os_window_close=0
+      -o placement_strategy=center
+    )
+    if [[ -n "$bg" && -f "$bg" ]]; then
+      args+=(
+        -o background_image="$bg"
+        -o background_image_layout=cscaled
+        -o background_tint=0.72
+        -o background_opacity=1.0
+      )
+    else
+      args+=(-o background_opacity=0.94)
+    fi
+    exec kitty "${args[@]}" "$SCRIPT" --kitty-ui "$LIST"
+    ;;
 
-# default: fuzzel (alargado)
-exec fuzzel
+  --kitty-ui)
+    list="${2:-$LIST}"
+    [[ -s "$list" ]] || { warn "sin lista de apps"; exit 1; }
+    sel=$(cut -f1 "$list" | fzf \
+      --height=100% --reverse --border=rounded \
+      --prompt='  Buscar app > ' \
+      --header='Enter=abrir | Esc=salir' \
+      --info=inline \
+      --color='bg:-1,fg:-1,bg+:#3b2f4a,fg+:#f5e6ff,prompt:#f5c2e7,pointer:#f5c2e7,hl:#89dceb,border:#f5c2e7') || exit 0
+    [[ -n "${sel:-}" ]] || exit 0
+    cmd=$(awk -F'\t' -v n="$sel" '$1==n{print $2; exit}' "$list")
+    [[ -n "$cmd" ]] && setsid -f bash -lc "$cmd" >/dev/null 2>&1 || true
+    exit 0
+    ;;
+
+  fuzzel|*)
+    have fuzzel || { warn "fuzzel no está instalado"; exit 1; }
+    exec fuzzel
+    ;;
+esac

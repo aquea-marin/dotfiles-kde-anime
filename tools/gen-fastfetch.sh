@@ -25,7 +25,14 @@ main() {
   outline="$(get_color OUTLINE '#7a6a58')"
 
   run mkdir -p "$DEST"
-  run cp -f "$SRC/kawaii-logo.txt" "$DEST/kawaii-logo.txt"
+  # Copia atómica: si otra terminal abre fastfetch justo ahora, nunca ve el
+  # logo a medias (un `cp` normal trunca el destino antes de escribir).
+  if (( DRY_RUN )); then
+    printf '%s[dry]%s copy %s/kawaii-logo.txt\n' "$C_YEL" "$C_RESET" "$DEST"
+  else
+    install -m644 "$SRC/kawaii-logo.txt" "$DEST/.kawaii-logo.tmp"
+    mv -f "$DEST/.kawaii-logo.tmp" "$DEST/kawaii-logo.txt"
+  fi
 
   if (( DRY_RUN )); then
     printf '%s[dry]%s generate %s/kawaii.jsonc\n' "$C_YEL" "$C_RESET" "$DEST"
@@ -33,10 +40,12 @@ main() {
     python3 - "$SRC/config.template.jsonc" "$DEST/kawaii.jsonc" \
       "$REPO_DIR/bin/greeting --print" "$primary" "$secondary" "$tertiary" "$text" "$outline" <<'PY'
 import json
+import os
 import sys
 
 tpl, out, greeting, primary, secondary, tertiary, text, outline = sys.argv[1:9]
-s = open(tpl, encoding="utf-8").read()
+with open(tpl, encoding="utf-8") as f:
+    s = f.read()
 for key, val in {
     "__GREETING_CMD__": greeting,
     "__PRIMARY__": primary,
@@ -47,7 +56,15 @@ for key, val in {
 }.items():
     s = s.replace(key, val)
 json.loads(s)  # valida antes de escribir
-open(out, "w", encoding="utf-8").write(s)
+# Escritura atómica: se escribe a un temporal y se renombra. Un lector
+# concurrente (fastfetch al abrir una terminal) ve el archivo viejo completo
+# o el nuevo completo, nunca uno truncado.
+tmp = f"{out}.tmp.{os.getpid()}"
+with open(tmp, "w", encoding="utf-8") as f:
+    f.write(s)
+    f.flush()
+    os.fsync(f.fileno())
+os.replace(tmp, out)
 print("valid")
 PY
   fi

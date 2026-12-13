@@ -125,5 +125,10 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 # Plasma scripting vía D-Bus (sin reiniciar plasmashell)
 plasma_eval() {
-  qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"
+  local js="$1"
+  pgrep -x plasmashell >/dev/null 2>&1 || return 1
+  qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" 2>/dev/null \
+    || qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$js" 2>/dev/null \
+    || gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+         --method org.kde.PlasmaShell.evaluateScript "$js" 2>/dev/null
 }

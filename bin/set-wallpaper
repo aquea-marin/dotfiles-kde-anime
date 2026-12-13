@@ -29,12 +29,21 @@ for (var i=0; i<ds.length; i++) {
   d.currentConfigGroup = ['Wallpaper','org.kde.image','General'];
   d.writeConfig('Image', url);
   d.writeConfig('SlidePaths', paths);
+  d.writeConfig('DynamicMode', 0);
+  d.writeConfig('FillMode', 2);
 }" >/dev/null 2>&1 && ok=1 || true
   fi
   # guardar referencia para watchers/cycle
   kwriteconfig6 --file plasmarc --group Wallpapers --key usersWallpapers "$WALL_ABS" >/dev/null 2>&1 || true
   return 0
 }
+
+# Si plasmashell no está corriendo, el fondo no se puede aplicar (pantalla negra
+# / sin panel). Intentar repararlo y levantarlo antes de seguir.
+if ! pgrep -x plasmashell >/dev/null 2>&1 && [[ -x "$REPO_DIR/bin/fix-plasma" ]]; then
+  warn "plasmashell no está corriendo; intentando repararlo..."
+  "$REPO_DIR/bin/fix-plasma" >/dev/null 2>&1 || true
+fi
 
 if pgrep -x plasmashell >/dev/null 2>&1; then
   apply_plasma_wall

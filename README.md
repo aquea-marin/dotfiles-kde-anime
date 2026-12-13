@@ -65,7 +65,11 @@ backup SHA256 y desinstalación completa.
 ./bin/bar-select              # elegir barra ahora
 ./bin/bar-select --next       # ciclar waybar → panel → ambas
 ./bin/set-wallpaper ~/foto.jpg # fondo + colores adaptados
+./bin/wallpaper-picker         # gestor de fondos (estáticos / videos) estilo niri
 ./bin/cycle-wallpaper         # siguiente fondo (colores se adaptan)
+./bin/app-launcher            # buscador de apps (fuzzel alargado)
+./bin/app-launcher --kitty    # buscador con fondo anime difuminado
+./bin/fix-plasma              # repara plasmashell si el panel/fondo quedan negros
 ./bin/greeting                # elegir saludo de la terminal (menú)
 ./tools/gen-kwin-motion.sh rapido   # perfil de animaciones
 ./uninstall.sh                # restaurar estado anterior (backup SHA256)
@@ -84,7 +88,7 @@ Al iniciar sesión, `autostart` abre el selector de barra en kitty.
 ## Estructura
 
 ```
-bin/       bar-select, set-wallpaper, cycle-wallpaper, wallpaper-watch, greeting, apply-keybinds
+bin/       bar-select, set-wallpaper, wallpaper-picker, app-launcher, fix-plasma,
 bar/       waybar: plantilla, CSS, workspaces.sh (KWin D-Bus)
 kitty/     kitty.conf optimizado
 fastfetch/ logo gatito + plantilla de config (colores dinámicos)
@@ -116,6 +120,12 @@ Cada ejecución crea `backup/<timestamp>/` con copia + `manifest.sha256`.
 - Probado en Manjaro + KDE Plasma 6 (Wayland). 
 - El lockscreen personalizado QML quedó en modo seguro por compatibilidad (wallpaper nocturno + avatar).
 - Algunas funciones dependen de `matugen`, `waybar`, `fuzzel`, `grim/spectacle`, etc.
+- **Si el panel de Plasma o el fondo quedan negros**: ejecutá `./bin/fix-plasma`.
+  Suele ser un override de shell roto en `~/.local/share/plasma/shells/` que
+  hace caer a `plasmashell`. `fix-plasma` lo aparta y reinicia Plasma.
+- **Video wallpapers**: el gestor detecta si falta el plugin
+  `plasma6-wallpapers-smart-video-wallpaper-reborn` (AUR) y pregunta
+  `¿Te lo instalo ahora? [Y/n]` antes de instalar nada.
 
 ## Licencias
 

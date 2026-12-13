@@ -1,94 +1,168 @@
 #!/usr/bin/env bash
-# wallpaper-picker — gestor de wallpapers (estaticos / videos) estilo niri (TUI)
+# wallpaper-picker — gestor de wallpapers (estáticos / videos) estilo niri (TUI)
+#   menu    -> abre el menú (por defecto)
+#   static  -> elige un wallpaper estático
+#   video   -> elige un video (requiere plugin de video en Plasma)
 set -Eeuo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 
-MODE="${1:-menu}" # menu|static|video
+MODE="${1:-menu}"
 DIRS=(
   "$HOME/Imágenes/Wallpapers"
   "$HOME/Imágenes/Fondos de escritorio"
   "$REPO_DIR/wallpapers"
 )
+VIDEO_PLUGIN_ID="luisbocanegra.smart.video.wallpaper.reborn"
+VIDEO_PLUGIN_PKG="plasma6-wallpapers-smart-video-wallpaper-reborn"
 
 collect_static() {
-  find "${DIRS[@]}" -maxdepth 4 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort -u
+  find "${DIRS[@]}" -maxdepth 4 -type f \
+    \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+    2>/dev/null | sort -u || true
 }
 collect_video() {
-  find "${DIRS[@]}" -maxdepth 4 -type f \( -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' \) 2>/dev/null | sort -u
+  find "${DIRS[@]}" -maxdepth 4 -type f \
+    \( -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' \) \
+    2>/dev/null | sort -u || true
 }
+
+pause() { printf '\n%sEnter para volver...%s' "$C_YEL" "$C_RESET"; read -r _ || true; }
 
 pick_with_fzf() {
   local prompt="$1"
-  if ! command -v fzf >/dev/null 2>&1; then
-    echo "fzf no instalado. Instala: sudo pacman -S --needed fzf" >&2
-    echo "Presiona Enter para salir..." >&2; read -r _ || true
+  if ! have fzf; then
+    warn "fzf no está instalado. Instálalo: sudo pacman -S --needed fzf"
+    pause
     return 1
   fi
-  local preview_cmd='echo {}'
-  if command -v chafa >/dev/null 2>&1; then
-    preview_cmd='chafa --size=40x20 --animate=off "{}" 2>/dev/null || ls -lh "{}"'
-  else
-    preview_cmd='ls -lh "{}" 2>/dev/null; echo; echo "{}"'
+  local preview_cmd='ls -lh "{}" 2>/dev/null; echo; echo "{}"'
+  if have chafa; then
+    preview_cmd='chafa --size=44x22 --animate=off "{}" 2>/dev/null || ls -lh "{}"'
   fi
-  # lee lista desde stdin
   fzf --prompt="$prompt > " --height=100% --reverse --border=rounded \
     --preview="$preview_cmd" --preview-window='right:45%:wrap' \
-    --header='Enter=aplicar | Esc=salir' --ansi
+    --header='↑↓ mover | Enter=aplicar | Esc=salir' --ansi
 }
 
 apply_static() {
   local list choice
-  list="$(collect_static)"
-  if [[ -z "$list" ]]; then
-    echo "No encontré wallpapers en: ${DIRS[*]}"; echo "Enter para salir..."; read -r _ || true; return 0
+  mapfile -t _imgs < <(collect_static)
+  if (( ${#_imgs[@]} == 0 )); then
+    warn "No encontré wallpapers en: ${DIRS[*]}"
+    pause
+    return 0
   fi
-  choice="$(printf '%s\n' "$list" | pick_with_fzf "Wallpaper")" || return 0
-  [[ -n "$choice" && -f "$choice" ]] || return 0
+  choice="$(printf '%s\n' "${_imgs[@]}" | pick_with_fzf "Wallpaper")" || return 0
+  [[ -n "${choice:-}" && -f "$choice" ]] || return 0
   "$REPO_DIR/bin/set-wallpaper" "$choice"
-  echo "Listo. (cerrando en 1s)"; sleep 1
+  ok "Fondo aplicado: $(basename "$choice")"
+  pause
+}
+
+video_plugin_installed() {
+  [[ -d "/usr/share/plasma/wallpapers/$VIDEO_PLUGIN_ID" ]] \
+    || [[ -d "$HOME/.local/share/plasma/wallpapers/$VIDEO_PLUGIN_ID" ]]
+}
+
+ensure_video_plugin() {
+  video_plugin_installed && return 0
+  warn "Te faltó: plugin de video-wallpaper para Plasma ($VIDEO_PLUGIN_PKG)"
+  printf '¿Te lo instalo ahora? [Y/n] '
+  local ans=""
+  read -r ans || true
+  ans="${ans:-Y}"
+  [[ "${ans,,}" == "n" ]] && { warn "Cancelado. Sin el plugin no se pueden usar videos como fondo."; return 1; }
+
+  local helper=""
+  if have yay; then helper="yay"; elif have paru; then helper="paru"; fi
+  if [[ -z "$helper" ]]; then
+    warn "No encontré yay/paru (AUR). Instala el paquete manualmente:"
+    warn "  $VIDEO_PLUGIN_PKG"
+    return 1
+  fi
+  log "Instalando $VIDEO_PLUGIN_PKG con $helper ..."
+  "$helper" -S --needed "$VIDEO_PLUGIN_PKG" || {
+    warn "La instalación falló. Probá de nuevo o instalalo manualmente."
+    return 1
+  }
+  kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+  if video_plugin_installed; then
+    ok "Plugin de video instalado."
+    warn "Si el fondo no cambia, reiniciá plasmashell (o cerrá sesión y volvé a entrar)."
+    return 0
+  fi
+  warn "El plugin no aparece instalado todavía."
+  return 1
 }
 
 apply_video() {
-  local list choice
-  list="$(collect_video)"
-  if [[ -z "$list" ]]; then
-    echo "No encontré videos en: ${DIRS[*]}"; echo "Enter para salir..."; read -r _ || true; return 0
+  local choice
+  mapfile -t _vids < <(collect_video)
+  if (( ${#_vids[@]} == 0 )); then
+    warn "No encontré videos en: ${DIRS[*]}"
+    pause
+    return 0
   fi
-  choice="$(printf '%s\n' "$list" | pick_with_fzf "Video wallpaper")" || return 0
-  [[ -n "$choice" && -f "$choice" ]] || return 0
-  # KDE no tiene soporte nativo simple de video wallpaper; best-effort:
-  if command -v mpvpaper >/dev/null 2>&1; then
-    pkill -x mpvpaper 2>/dev/null || true
-    nohup mpvpaper -o "loop-file=inf no-audio --panscan=1.0" '*' "$choice" >/tmp/mpvpaper.log 2>&1 & disown || true
-    echo "Video wallpaper aplicado (mpvpaper): $(basename "$choice")"
-  elif command -v mpv >/dev/null 2>&1; then
-    echo "mpvpaper no instalado. Para video wallpaper en Wayland instala: sudo pacman -S --needed mpvpaper"
-    echo "Abriendo preview del video..."
-    nohup mpv --loop-file=inf --mute=yes "$choice" >/tmp/mpv-wall.log 2>&1 & disown || true
+  choice="$(printf '%s\n' "${_vids[@]}" | pick_with_fzf "Video wallpaper")" || return 0
+  [[ -n "${choice:-}" && -f "$choice" ]] || return 0
+
+  ensure_video_plugin || { pause; return 1; }
+
+  # Escapado mínimo para meter la ruta dentro del JS de Plasma.
+  local url="file://${choice//\\/\\\\}"
+  url="${url//\"/\\\"}"
+  local js
+  js="(function(){
+    var id='$VIDEO_PLUGIN_ID';
+    var url=\"$url\";
+    var ds=desktops();
+    for (var i=0;i<ds.length;i++){
+      var d=ds[i];
+      d.wallpaperPlugin=id;
+      d.currentConfigGroup=['Wallpaper',id,'General'];
+      d.writeConfig('VideoUrls','[\"'+url+'\"]');
+      d.writeConfig('PauseMode',3);
+      d.writeConfig('FillMode',2);
+    }
+  })()"
+
+  if plasma_eval "$js" >/dev/null 2>&1; then
+    ok "Video wallpaper aplicado: $(basename "$choice")"
+    warn "Si quedó negro, reiniciá plasmashell (o cerrá sesión)."
   else
-    echo "No hay mpv/mpvpaper. Instala: sudo pacman -S --needed mpvpaper mpv"; read -r _ || true
+    warn "No pude aplicar el video (plasmashell no responde)."
+    warn "Reiniciá plasmashell y reintentá."
   fi
-  sleep 1
+  pause
 }
 
 show_menu() {
   local sel
-  if command -v fzf >/dev/null 2>&1; then
-    sel="$(printf "🖼  Wallpapers estaticos\n🎬 Videos (animados)\n🔀 Aleatorio (estatico)\n❌ Salir\n" | fzf --prompt="Fondos > " --height=100% --reverse --border=rounded --header='Gestor de wallpapers')" || exit 0
-  else
-    echo "1) Wallpapers estaticos"; echo "2) Videos (animados)"; echo "3) Aleatorio"; read -rp "> " sel
-  fi
-  case "$sel" in
-    *estaticos*|*estáticos*|1) apply_static ;;
-    *Video*|*video*|2) apply_video ;;
-    *Aleatorio*|*aleatorio*|3) "$REPO_DIR/bin/cycle-wallpaper"; echo "Aplicado."; sleep 1 ;;
-    *) exit 0 ;;
-  esac
+  while true; do
+    if have fzf; then
+      sel="$(printf '%s\n' \
+        "🖼  Wallpapers estaticos" \
+        "🎬 Videos (animados)" \
+        "🔀 Aleatorio (estatico)" \
+        "❌ Salir" \
+        | fzf --prompt="Fondos > " --height=100% --reverse --border=rounded \
+              --header='Gestor de wallpapers (estilo niri)')" || exit 0
+    else
+      printf '1) Wallpapers estaticos\n2) Videos (animados)\n3) Aleatorio\n4) Salir\n> '
+      read -r sel || exit 0
+    fi
+    case "$sel" in
+      *estatic*|*estátic*|1) apply_static ;;
+      *Video*|*video*|2) apply_video ;;
+      *Aleatorio*|*aleatorio*|3) "$REPO_DIR/bin/cycle-wallpaper"; ok "Fondo aleatorio aplicado."; pause ;;
+      *) exit 0 ;;
+    esac
+  done
 }
 
 case "$MODE" in
-  menu) show_menu ;;
+  menu)   show_menu ;;
   static) apply_static ;;
-  video) apply_video ;;
-  *) show_menu ;;
+  video)  apply_video ;;
+  *)      show_menu ;;
 esac

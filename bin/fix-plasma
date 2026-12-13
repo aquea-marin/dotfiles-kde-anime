@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# fix-plasma — repara el fallo "Invalid corona package metadata" / plasmashell
+# que se cae al iniciar porque quedó un override de shell vacío o roto en
+# ~/.local/share/plasma/shells.
+#
+# Uso: fix-plasma [--no-restart]
+set -Eeuo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+
+RESTART=1
+[[ "${1:-}" == "--no-restart" ]] && RESTART=0
+
+SHELLS_DIR="$HOME/.local/share/plasma/shells"
+BACKUP_DIR="$HOME/.local/share/plasma/_broken-shells"
+
+clean_override() {
+  local dir="$1"
+  [[ -d "$dir" ]] || return 0
+  if [[ -f "$dir/metadata.json" ]]; then
+    log "OK: $(basename "$dir") tiene metadata.json"
+    return 0
+  fi
+  mkdir -p "$BACKUP_DIR"
+  local dest="$BACKUP_DIR/$(basename "$dir").empty-$(date +%s)"
+  mv -- "$dir" "$dest"
+  ok "Override roto movido a: $dest"
+}
+
+if [[ -d "$SHELLS_DIR" ]]; then
+  for d in "$SHELLS_DIR"/*/; do
+    [[ -d "$d" ]] || continue
+    clean_override "${d%/}"
+  done
+  rmdir "$SHELLS_DIR" 2>/dev/null || true
+else
+  log "No hay overrides de shell en $SHELLS_DIR (bien)"
+fi
+
+if (( RESTART )); then
+  log "Reiniciando plasmashell ..."
+  pkill -x plasmashell 2>/dev/null || true
+  sleep 1
+  systemctl --user reset-failed plasma-plasmashell.service 2>/dev/null || true
+  if ! systemctl --user start plasma-plasmashell.service 2>/dev/null; then
+    setsid -f plasmashell >/tmp/plasmashell-fix.log 2>&1 || true
+  fi
+  sleep 3
+  if pgrep -x plasmashell >/dev/null 2>&1; then
+    ok "plasmashell está corriendo."
+    if qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+         "print('paneles: '+panels().length)" >/dev/null 2>&1; then
+      ok "Panel(es) de Plasma responden."
+    fi
+  else
+    warn "plasmashell no arrancó. Revisá: /tmp/plasmashell-fix.log"
+  fi
+fi

@@ -79,9 +79,21 @@ ok "Wallpaper de bloqueo nocturno: $LOCK_WALL"
 # y provocar "Lockscreen QML outdated" o problemas al cargar.
 # Para evitarlo, solo aplicamos wallpaper+avatar por defecto.
 THEME_DST="$HOME/.local/share/plasma/look-and-feel/com.kawaii.lock"
-PLASMA_LOCK_DST="$HOME/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen"
-[[ -d "$PLASMA_LOCK_DST" ]] && rm -rf "$PLASMA_LOCK_DST"
-[[ -d "$THEME_DST" ]] && rm -rf "$THEME_DST"
+SHELL_OVERRIDE="$HOME/.local/share/plasma/shells/org.kde.plasma.desktop"
+PLASMA_LOCK_DST="$SHELL_OVERRIDE/contents/lockscreen"
+
+# Limpiar SIEMPRE cualquier override QML del lockscreen. Nunca se debe crear:
+# un override de shell vacío/incompleto hace que plasmashell se caiga al iniciar
+# con "Invalid corona package metadata".
+rm -rf -- "$PLASMA_LOCK_DST" 2>/dev/null || true
+rm -rf -- "$THEME_DST" 2>/dev/null || true
+
+# Si el override de shell quedó sin metadata.json, es un shell roto: eliminarlo.
+if [[ -d "$SHELL_OVERRIDE" && ! -f "$SHELL_OVERRIDE/metadata.json" ]]; then
+  rm -rf -- "$SHELL_OVERRIDE" 2>/dev/null || true
+  rmdir "$HOME/.local/share/plasma/shells" 2>/dev/null || true
+  ok "Override de shell roto eliminado (evita el crash de plasmashell)"
+fi
 ok "Override QML omitido (modo seguro: wallpaper+avatar)"
 
 # 4) configurar kscreenlockerrc

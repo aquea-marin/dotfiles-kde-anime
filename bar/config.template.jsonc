@@ -59,7 +59,7 @@
   "custom/launcher": {
     "format": "󰣇  apps",
     "tooltip-format": "Buscador de apps (click: launcher con fondo anime difuminado) | click der: fuzzel",
-    "on-click": "kitty --class kawaii-launcher -e $HOME/Documentos/dotfiles-kde-anime/bin/app-launcher --kitty",
+    "on-click": "$HOME/Documentos/dotfiles-kde-anime/bin/app-launcher --kitty",
     "on-click-right": "$HOME/Documentos/dotfiles-kde-anime/bin/app-launcher"
   },
 
@@ -128,7 +128,7 @@
   "custom/wallpaper": {
     "format": "󰸉",
     "tooltip-format": "Click: gestor de wallpapers (estaticos/videos) | Click der: aleatorio",
-    "on-click": "kitty --class kawaii-wallpicker -e $HOME/Documentos/dotfiles-kde-anime/bin/wallpaper-picker menu",
+    "on-click": "kitty --class kawaii-wallpicker -o remember_window_size=no -o initial_window_width=110c -o initial_window_height=30c -o window_padding_width=24 -o placement_strategy=center -o confirm_os_window_close=0 $HOME/Documentos/dotfiles-kde-anime/bin/wallpaper-picker menu",
     "on-click-right": "$HOME/Documentos/dotfiles-kde-anime/bin/cycle-wallpaper"
   },
 
