@@ -21,6 +21,26 @@ main() {
   [[ "${XDG_CURRENT_DESKTOP:-}" == *KDE* ]] && check ok "Sesión KDE (${XDG_SESSION_TYPE:-?})" \
     || check warn "No parece sesión KDE (XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-vacío})"
 
+  # --- plasmashell / panel / overrides de shell ---
+  if pgrep -x plasmashell >/dev/null 2>&1; then
+    check ok "plasmashell corriendo (panel/wallpaper disponibles)"
+  else
+    check fail "plasmashell no corre → panel y fondo pueden quedar negros (./bin/fix-plasma)"
+  fi
+  local broken=""
+  for _d in "$HOME/.local/share/plasma/shells"/*/; do
+    [[ -d "$_d" ]] || continue
+    [[ -f "${_d%/}/metadata.json" ]] || broken="$broken $(basename "$_d")"
+  done
+  [[ -z "$broken" ]] && check ok "Sin overrides de shell rotos" \
+    || check fail "Override de shell roto:$broken → ./bin/fix-plasma"
+
+  # --- herramientas del launcher / gestor de fondos ---
+  have fzf    && check ok "fzf disponible (launcher y gestor de fondos)" \
+              || check warn "falta fzf (./install.sh o pacman -S fzf)"
+  have ffmpeg && check ok "ffmpeg disponible (fondo difuminado del launcher)" \
+              || check warn "falta ffmpeg (fondo difuminado desactivado)"
+
   # --- paleta / esquema ---
   local sch
   sch="$(kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null || true)"
