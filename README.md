@@ -1,3 +1,6 @@
+**Idiomas / Languages / Langues:** [Español](README.md) · [English](README.en.md) · [Français](README.fr.md)
+
+---
 # KawaiiPastel — dotfiles KDE Plasma (Manjaro)
 
 > **⚠️ BETA / EN DESARROLLO**  
